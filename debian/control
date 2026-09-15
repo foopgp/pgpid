@@ -1,7 +1,7 @@
 Source: pgpid
 Section: utils
 Priority: optional
-Maintainer: Sébastien Picardeau <piseb@mailo.com>
+Maintainer: Jean-Jacques Brucker (u4sRyUhEbNU5OwyLEjfSwaXAe_42.17-002.76) <jjbrucker@foopgp.org>
 Build-Depends: debhelper-compat (= 13),
   gettext,
   help2man,
