@@ -34,6 +34,9 @@
 
 #define MAX_PARTS PGPID_SPLIT_MAX
 
+/* What one QR code can hold, and so one fragment: 2953 bytes at level L. */
+#define PART_MAX 4096
+
 static void usage(FILE *out)
 {
     fprintf(out, _("Usage: "
@@ -44,10 +47,11 @@ static void usage(FILE *out)
         "Output PGP certification key fingerprint.\n"
         "Images may be PNG, JPEG, or PDF.\n"
         "\n"
-        "QR code versions 4 and 5, which is what print_secret writes. Versions 1\n"
-        "to 3 were experimental and never released; 'bl-pgpkey scan' still reads\n"
-        "them. A key that arrives protected stays protected: taking the\n"
-        "passphrase off is the business of whoever moves it onto a card.\n"
+        "QR code versions 4, 5 and 6: 6 is what secret_print writes, 4 and 5 what\n"
+        "it wrote before. Versions 1 to 3 were experimental and never released;\n"
+        "'bl-pgpkey scan' still reads them. A key that arrives protected stays\n"
+        "protected: taking the passphrase off is the business of whoever moves it\n"
+        "onto a card.\n"
         "\n"
         "OPTIONS:\n"
 
@@ -91,19 +95,34 @@ static bool is_pdf(const char *path)
     return n == 4 && !memcmp(head, "%PDF", 4);
 }
 
+/* The threshold less one, or the fragment's number, as the head spells it:
+ * a decimal digit up to version 5, an upper-case hexadecimal one in version
+ * 6. -1 for anything else. */
+static int head_digit(char c, int version)
+{
+    if (c >= '0' && c <= '9')
+        return c - '0';
+    if (version >= 6 && c >= 'A' && c <= 'F')
+        return c - 'A' + 10;
+    return -1;
+}
+
 /**
  * Take every fragment out of what zbar printed.
  *
  * zbarimg and zbarcam both prefix each payload with "QR-Code:" and separate
- * them with newlines — which a payload never contains, being base64url behind
- * a seven-character head. Answers how many fragments were taken **that were
- * not already held** — a fragment shown twice is not progress — or 3 for a
- * sheet that cannot be read as one set. A repeat is still weighed against the
- * version and the division: a piece of another printing must be refused
- * whether or not its number is one we lack.
+ * them with newlines — which a payload never contains, being base64url or
+ * base45 behind a head of a few characters. Answers how many fragments were
+ * taken **that were not already held** — a fragment shown twice is not
+ * progress — or 3 for a sheet that cannot be read as one set. A repeat is
+ * still weighed against the version and the division: a piece of another
+ * printing must be refused whether or not its number is one we lack.
+ *
+ * CUT says, once a version 6 fragment has been read, whether the set is cut
+ * ("**" where a share number would be) or shared: -1 until then.
  */
-static int take_payloads(char *raw, char parts[][262144], bool *have,
-                         int *version, int *needed_less_one)
+static int take_payloads(char *raw, char parts[][PART_MAX], bool *have,
+                         int *version, int *needed_less_one, int *cut)
 {
     int taken = 0;
     for (char *line = raw, *save; (line = strtok_r(line, "\n", &save)); line = NULL) {
@@ -113,9 +132,14 @@ static int take_payloads(char *raw, char parts[][262144], bool *have,
         at += 8;
         if (at[0] != '~' || at[1] < '1' || at[1] > '9')
             continue;
+        /* Past this point it says it is one of ours, so a head that does not
+         * hold up is a damaged sheet, not a stranger's code. */
         int v = at[1] - '0';
-        int max = at[2] - '0';
-        int index = at[3] - '0';
+        int max = head_digit(at[2], v), index = head_digit(at[3], v);
+        if (max < 0 || index < 0) {
+            pgpid_error(_("Crit: A QR code starts like a fragment, but its head is damaged."));
+            return 3;
+        }
         if (*version < 0)
             *version = v;
         if (*needed_less_one < 0)
@@ -129,6 +153,16 @@ static int take_payloads(char *raw, char parts[][262144], bool *have,
             pgpid_error(_("Crit: QR codes don't share the same division (%d != %d)."),
                         *needed_less_one, max);
             return 3;
+        }
+        if (v == 6) {
+            int c = at[4] == '*' && at[5] == '*';
+            if (*cut < 0)
+                *cut = c;
+            if (c != *cut) {
+                pgpid_error(_("Crit: Some QR codes are pieces of a cut secret, others "
+                            "shares of a shared one."));
+                return 3;
+            }
         }
         if (index < 0 || index >= MAX_PARTS) {
             pgpid_error(_("Crit: Fragment number %d is out of range."), index);
@@ -261,8 +295,8 @@ static const char *choose_camera(char *buf, size_t max)
  * cap, and looping for ever in front of one helps nobody.
  */
 static int scan_camera(const char *device, const char *size, const char *workdir,
-                       char parts[][262144], bool *have,
-                       int *version, int *needed_less_one)
+                       char parts[][PART_MAX], bool *have,
+                       int *version, int *needed_less_one, int *cut)
 {
     /* In memory, never on disk. The images path writes what zbar printed to a
      * file and unlinks it after reading; between those two a Ctrl-C leaves a
@@ -332,7 +366,7 @@ static int scan_camera(const char *device, const char *size, const char *workdir
                            && strstr(raw, "QR-Code:");
 
         int taken = read_something
-                  ? take_payloads(raw, parts, have, version, needed_less_one) : 0;
+                  ? take_payloads(raw, parts, have, version, needed_less_one, cut) : 0;
         if (taken == 3)
             return 3;
         if (taken > 0) {
@@ -363,23 +397,62 @@ static int scan_camera(const char *device, const char *size, const char *workdir
 }
 
 /**
- * base64url in, bytes out, straight to a file.
+ * The number of the share a fragment's text starts with, 1 to 255, or 0 for
+ * a damaged one: three decimal digits in version 5, as gfsplit names its
+ * files, two upper-case hexadecimal digits in version 6. WIDTH is set to how
+ * many characters it took.
+ */
+static int share_number(const char *p, int version, size_t *width)
+{
+    int number = 0;
+    if (version == 6) {
+        *width = 2;
+        for (size_t k = 0; k < 2; k++) {
+            char c = p[k];
+            int d = (c >= '0' && c <= '9') ? c - '0' : (c >= 'A' && c <= 'F') ? c - 'A' + 10 : -1;
+            if (d < 0)
+                return 0;
+            number = number * 16 + d;
+        }
+    } else {
+        *width = 3;
+        for (size_t k = 0; k < 3; k++) {
+            if (p[k] < '0' || p[k] > '9')
+                return 0;
+            number = number * 10 + (p[k] - '0');
+        }
+    }
+    return number <= 255 ? number : 0;
+}
+
+static bool write_to(const char *path, const unsigned char *buf, size_t n)
+{
+    FILE *f = fopen(path, "wb");
+    if (!f)
+        return false;
+    size_t wrote = fwrite(buf, 1, n, f);
+    return fclose(f) == 0 && wrote == n;
+}
+
+/* Text in, octets out: base45 for version 6, base64url before it. */
+static int decode(const char *text, bool base45, unsigned char *out, size_t max)
+{
+    return base45 ? pgpid_base45_decode(text, out, max)
+                  : pgpid_base64url_decode(text, out, max);
+}
+
+/**
+ * Text in, bytes out, straight to a file.
  *
  * Was `basenc --decode --base64url`, which meant a spawn, a package to depend
  * on, and a piece of somebody's secret key travelling down a pipe to another
  * program. The decoder has been in this binary all along.
  */
-static bool decode_to(const char *b64, const char *path)
+static bool decode_to(const char *text, bool base45, const char *path)
 {
     static unsigned char raw[1 << 20];
-    int n = pgpid_base64url_decode(b64, raw, sizeof raw);
-    if (n <= 0)
-        return false;
-    FILE *f = fopen(path, "wb");
-    if (!f)
-        return false;
-    size_t wrote = fwrite(raw, 1, (size_t)n, f);
-    return fclose(f) == 0 && wrote == (size_t)n;
+    int n = decode(text, base45, raw, sizeof raw);
+    return n > 0 && write_to(path, raw, (size_t)n);
 }
 
 int pgpid_action_secret_scan(int argc, char **argv)
@@ -492,9 +565,9 @@ int pgpid_action_secret_scan(int argc, char **argv)
         { rc = PGPID_USAGE; goto done; }
     }
 
-    char parts[MAX_PARTS][262144];
+    static char parts[MAX_PARTS][PART_MAX];
     bool have[MAX_PARTS] = { false };
-    int version = -1, needed_less_one = -1;
+    int version = -1, needed_less_one = -1, cut = -1;
 
     for (size_t i = 0; i < nimages; i++) {
         char image[600];
@@ -506,9 +579,12 @@ int pgpid_action_secret_scan(int argc, char **argv)
             /* GraphicsMagick rather than ImageMagick: it is already here for
              * the avatars, and given one output name it writes the first page
              * and stops — where `convert` would write scan-0-0.png and
-             * scan-0-1.png, neither of which is the name we then open. One
-             * sheet holds one fragment, so the first page is the fragment. */
-            const char *conv[] = { "gm", "convert", from, converted, NULL };
+             * scan-0-1.png, neither of which is the name we then open.
+             * secret_print writes one page to a file, and zbar reads both of
+             * its codes from the one picture. At 150 dots an inch rather than
+             * gm's 72, where a module a millimetre wide is under three
+             * pixels. */
+            const char *conv[] = { "gm", "convert", "-density", "150", from, converted, NULL };
             if (pgpid_run_program(conv, NULL, NULL)) {
                 pgpid_error(_("Error: Can't convert pdf %s."), images[i]);
                 { rc = PGPID_FAIL; goto done; }
@@ -529,7 +605,7 @@ int pgpid_action_secret_scan(int argc, char **argv)
             { rc = PGPID_FAIL; goto done; }
         }
 
-        int taken = take_payloads(raw, parts, have, &version, &needed_less_one);
+        int taken = take_payloads(raw, parts, have, &version, &needed_less_one, &cut);
         if (taken == 3)
             return 3;
         bool any = taken > 0;
@@ -541,14 +617,15 @@ int pgpid_action_secret_scan(int argc, char **argv)
     }
 
     if (camera) {
-        rc = scan_camera(camera, given_size, workdir, parts, have, &version, &needed_less_one);
+        rc = scan_camera(camera, given_size, workdir, parts, have, &version,
+                         &needed_less_one, &cut);
         if (rc)
             goto done;
     }
 
-    if (version != 4 && version != 5) {
+    if (version < 4 || version > 6) {
         pgpid_error(_("Crit: Unsupported qrcode version (%d)."), version);
-        pgpid_error(_("Only versions 4 and 5 are read here. Versions 1 to 3 were "
+        pgpid_error(_("Only versions 4 to 6 are read here. Versions 1 to 3 were "
                     "experimental, never released, and needed an extra passphrase "
                     "that also protected the key."));
         pgpid_error(_("'bl-pgpkey scan' still reads them, should such a sheet turn up."));
@@ -576,7 +653,8 @@ int pgpid_action_secret_scan(int argc, char **argv)
 
     if (version == 4) {
         /* Consecutive pieces: back to back, in order, then decoded whole. */
-        char joined[2621440] = "";
+        static char joined[MAX_PARTS * PART_MAX + 1];
+        joined[0] = '\0';
         size_t at = 0;
         for (size_t i = 0; i < MAX_PARTS; i++) {
             if (!have[i])
@@ -586,23 +664,32 @@ int pgpid_action_secret_scan(int argc, char **argv)
                 break;
             at += (size_t)wrote;
         }
-        if (!decode_to(joined, secret)) {
+        if (!decode_to(joined, false, secret)) {
+            pgpid_error(_("Error: The fragments would not decode."));
+            { rc = PGPID_FAIL; goto done; }
+        }
+    } else if (version == 6 && cut == 1) {
+        /* Pieces of octets, each written on its own after its "**": decoded
+         * one by one, then back to back, in the order of their numbers. */
+        static unsigned char joined[1 << 20];
+        size_t at = 0;
+        for (size_t i = 0; i < (size_t)needed; i++) {
+            int n = have[i] ? decode(parts[i] + 2, true, joined + at, sizeof joined - at)
+                            : -1;
+            if (n <= 0) {
+                pgpid_error(_("Error: The fragments would not decode."));
+                { rc = PGPID_FAIL; goto done; }
+            }
+            at += (size_t)n;
+        }
+        if (!write_to(secret, joined, at)) {
             pgpid_error(_("Error: The fragments would not decode."));
             { rc = PGPID_FAIL; goto done; }
         }
     } else {
-        /* Shares: the first three characters of each are the number gfsplit
-         * needs to know which share it is holding. */
-        for (size_t i = 0; i < MAX_PARTS; i++) {
-            if (!have[i])
-                continue;
-            char share[620];
-            snprintf(share, sizeof share, "%.500s/SECRET.%.3s", workdir, parts[i]);
-            if (!decode_to(parts[i] + 3, share)) {
-                pgpid_error(_("Error: Fragment %zu would not decode."), i + 1);
-                { rc = PGPID_FAIL; goto done; }
-            }
-        }
+        /* Shares: each starts with the number gfsplit needs to know which
+         * share it is holding, and gfcombine reads it off the file name, in
+         * three decimal digits whatever the sheet wrote it in. */
         const char *comb[MAX_PARTS + 2];
         size_t at = 0;
         comb[at++] = "gfcombine";
@@ -610,8 +697,13 @@ int pgpid_action_secret_scan(int argc, char **argv)
         for (size_t i = 0; i < MAX_PARTS; i++) {
             if (!have[i])
                 continue;
-            snprintf(names[at - 1], sizeof names[0], "%.500s/SECRET.%.3s",
-                     workdir, parts[i]);
+            size_t width = 0;
+            int number = share_number(parts[i], version, &width);
+            snprintf(names[at - 1], sizeof names[0], "%.500s/SECRET.%03d", workdir, number);
+            if (number < 1 || !decode_to(parts[i] + width, version == 6, names[at - 1])) {
+                pgpid_error(_("Error: Fragment %zu would not decode."), i + 1);
+                { rc = PGPID_FAIL; goto done; }
+            }
             comb[at] = names[at - 1];
             at++;
         }

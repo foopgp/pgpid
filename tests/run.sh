@@ -20,6 +20,14 @@ set -u
 export LC_ALL=C.UTF-8
 unset LANGUAGE
 
+# glibc fills every fresh allocation with this byte and every freed one with
+# its complement, which turns "uninitialised heap" from a coin toss into a
+# certainty. A field nobody wrote then holds pointers made of 0x2a rather
+# than whatever the last caller left, so reading one faults here instead of
+# on somebody's machine -- which is how a crash in cert_sigs survived months
+# of green runs: on our own certificates the slot happened to be zero.
+export MALLOC_PERTURB_=42
+
 PGPI_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 BIN=${1:-./build/pgpid}
 [[ -x "$BIN" ]] || { printf 'run.sh: Error: no binary at %s\n' "$BIN" >&2 ; exit 2 ; }
@@ -217,6 +225,29 @@ is "setting a keyserver leaves the primary where it was" \
    "$("$BIN" cert_email "$ADA" | awk '$2=="primary"{print $1}')" "second@example.org"
 is "and the keyserver is set" "$("$BIN" cert_property ksprefrd "$ADA")" "hkps://keys.foopgp.org"
 
+# A note longer than 512 bytes, which pgpid used to cut short: shown whole,
+# and replaced whole -- the one before found again, and revoked.
+long=$(printf 'Line %03d of a long note, with a comma.\n' $(seq 1 14))
+"$BIN" cert_property note --replace-to "$long" --yes --keyservers '' "$ADA" >/dev/null 2>&1
+is "a note past 512 bytes is shown whole" "$("$BIN" cert_property note "$ADA")" "$long"
+long2=${long/Line 001/First line}
+"$BIN" cert_property note --replace-to "$long2" --yes --keyservers '' "$ADA" >/dev/null 2>&1
+is "and replaced whole, the one before revoked" "$("$BIN" cert_property note "$ADA")" "$long2"
+# Revoking is not the end of it: the same value signed again stands again,
+# which is what the help now says instead of "irreversible".
+"$BIN" cert_property url --add https://example.invalid/back --keyservers '' "$ADA" >/dev/null 2>&1
+"$BIN" cert_property url --revoke https://example.invalid/back --yes --keyservers '' "$ADA" >/dev/null 2>&1
+is "a revoked value is gone from the listing" \
+   "$("$BIN" cert_property url "$ADA" | grep --count 'example.invalid/back')" "0"
+"$BIN" cert_property url --add https://example.invalid/back --keyservers '' "$ADA" >/dev/null 2>&1
+is "and comes back when it is added again" \
+   "$("$BIN" cert_property url "$ADA" | grep --count 'example.invalid/back')" "1"
+is "once, not twice" "$("$BIN" cert_property url --show-unusable "$ADA" | grep --count 'example.invalid/back')" "1"
+
+huge=$(head --bytes=2100 /dev/zero | tr '\0' x)
+is "a user id longer than gpg takes is refused first" \
+   "$("$BIN" cert_property note --replace-to "$huge" --yes --keyservers '' "$ADA" >/dev/null 2>&1 ; echo $?)" "2"
+
 printf '\nsigs\n'
 # A second certificate, which certifies the first: the smallest web of trust
 # that has an edge in it.
@@ -240,6 +271,35 @@ is "--no-self-sig puts it back out" "$("$BIN" cert_sigs --no-self-sig "$FPR" | w
 # The witness signed nobody, so with its own signature left out there is nothing.
 "$BIN" cert_sigs --no-self-sig "$WFPR" >/dev/null 2>&1
 is "and says 141 when that leaves nothing" "$?" "141"
+
+# A certifier this keyring does not hold. Every test above signs with a key
+# that is right here, which is why a crash lived in this listing for months:
+# the fields filled only for a certifier we hold -- the identifier, the name,
+# the full fingerprint -- were left as realloc had them for one we do not, and
+# printing them walked off the end of the world. It took a certificate signed
+# by a hundred and ten strangers to show it. Here is one signed by one.
+STRANGER=$(mktemp -d) ; chmod 700 "$STRANGER"
+gpg --homedir "$STRANGER" --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-generate-key "stranger <stranger@example.invalid>" ed25519 cert never 2>/dev/null
+SFPR=$(gpg --homedir "$STRANGER" --with-colons --list-keys stranger@example.invalid 2>/dev/null \
+       | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+# The stranger is given the certificate, signs it, and hands it back. Its own
+# key never enters this keyring, which is the whole point.
+gpg --export "$FPR" 2>/dev/null | gpg --homedir "$STRANGER" --batch --quiet --import 2>/dev/null
+gpg --homedir "$STRANGER" --batch --yes --quiet --passphrase '' --pinentry-mode loopback \
+    --default-key "$SFPR" --quick-sign-key "$FPR" >/dev/null 2>&1
+gpg --homedir "$STRANGER" --export "$FPR" 2>/dev/null | gpg --batch --quiet --import 2>/dev/null
+rm -rf "$STRANGER"
+
+out=$("$BIN" cert_sigs "$FPR" 2>/dev/null) ; rc=$?
+is "a certifier we do not hold does not crash the listing" "$rc" "0"
+is "and is counted with the others"  "$(wc --lines <<<"$out")" "3"
+# Sixteen characters where the certificate is missing, forty where we have it:
+# what the signature carries is exactly what a keyserver takes to fetch it.
+is "named by what its signature carries" \
+   "$(awk '{print $1}' <<<"$out" | grep --count --extended-regexp '^[0-9A-F]{16}$')" "1"
+is "and nothing is invented about them" \
+   "$(awk '$1 ~ /^[0-9A-F]{16}$/ && $2 == "-" && $3 == "-"' <<<"$out" | wc --lines)" "1"
 
 # The search that goes to a keyserver. No network in the suite, so what is
 # checked is the term it would send: an identifier is searched by its body,
@@ -471,6 +531,19 @@ is "--errexit-g=1 refuses two"     "$("$BIN" cert_get --no-fetch --errexit-g=1 '
 # Nowhere is named, so no test key reaches a real keyserver.
 is "an empty keyserver list asks nobody" \
    "$("$BIN" cert_get --keyservers '' "$FPR" >/dev/null 2>&1 ; echo $?)" "0"
+# A fingerprint goes out with its 0x, as HKP wants it: a keyserver reads the
+# bare one as a name, and ours answered "Key not found" to every one. Asked of
+# a local port where nothing listens, so nothing leaves the machine, and gpg
+# says what it asked for.
+asked() { "$BIN" cert_get --keyservers hkp://127.0.0.1:9 "$1" 2>&1 >/dev/null ; }
+is "a fingerprint is asked for with its 0x" \
+   "$(asked "$FPR" | grep --count --fixed-strings "search=0x$FPR'")" "1"
+is "and so is a key id" \
+   "$(asked "${FPR: -16}" | grep --count --fixed-strings "search=0x${FPR: -16}'")" "1"
+is "one that has it already keeps it once" \
+   "$(asked "0x$FPR" | grep --count --fixed-strings "search=0x$FPR'")" "1"
+is "an address is left as it is" \
+   "$(asked ada@example.invalid | grep --count --fixed-strings "search=ada%40example.invalid'")" "1"
 
 printf '\ngen_u4\n'
 # Fictional civil statuses only: a test file is a public thing, and a real
@@ -772,15 +845,158 @@ is "the second file is weighed after the first" "$(level "$WFPR")" "never"
 is "and says what it left alone"   "$(grep --count 'ruled never' <<<"$out")" "1"
 
 printf '\nprint_secret\n'
-# The QR header spells the fragment's number as a single digit — `scan` reads
-# it back that way — so more than ten fragments make sheets nobody can put
-# together. Refused here rather than found out on paper.
-"$BIN" secret_print --printer '' --split 11 --passphrase '' \
+# The QR header spells the fragment's number as a single hexadecimal digit —
+# `scan` reads it back that way — so more than sixteen fragments make sheets
+# nobody can put together. Refused here rather than found out on paper.
+"$BIN" secret_print --printer '' --split 17 --passphrase '' \
     --workdir "$GNUPGHOME" "$FPR" >/dev/null 2>&1
 is "more fragments than a header can number is refused" "$?" "2"
 "$BIN" secret_print --printer '' --split 2 --passphrase '' \
     --workdir "$GNUPGHOME" "$FPR" >/dev/null 2>&1
 is "and fewer than three, as before"  "$?" "2"
+# A threshold of one is every share being the secret itself.
+"$BIN" secret_print --printer '' --threshold 1 --passphrase '' \
+    --workdir "$GNUPGHOME" "$FPR" >/dev/null 2>&1
+is "a threshold of one is refused"    "$?" "2"
+is "and there is nothing left to choose the encoding with" \
+   "$("$BIN" secret_print --printer '' --passphrase '' --encoding base45 "$FPR" >/dev/null 2>&1 ; echo $?)" "2"
+
+# A share of a shared secret is the size of the secret, so a big key does not
+# go on paper shared however many shares are made — only cut. An rsa3072
+# secret is 1913 bytes where a sheet takes 1672, which is the smallest usual
+# key that shows it. The message has to name the two ways out, since neither
+# is guessable from "it does not fit".
+gpg --batch --pinentry-mode loopback --passphrase '' \
+    --quick-generate-key 'Fat <fat@example.invalid>' rsa3072 cert never 2>/dev/null
+BIGFPR=$(gpg --with-colons --list-keys fat@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+out=$("$BIN" secret_print --printer '' --passphrase '' \
+      --workdir "$GNUPGHOME" "$BIGFPR" 2>&1)
+is "a secret too dense for a sheet is refused"  "$(grep --count 'still be read back from' <<<"$out")" "1"
+is "and says more shares will not help"        "$(grep --count 'more shares make none of them smaller' <<<"$out")" "1"
+is "and names both ways to cut it"             "$(grep --count -- '--threshold 5, or --split 3' <<<"$out")" "1"
+is "and wrote no fragment on the way out"      "$(ls "$GNUPGHOME"/SECRET* 2>/dev/null | wc --lines)" "0"
+"$BIN" secret_print --printer '' --passphrase '' --threshold 5 \
+    --workdir "$GNUPGHOME" "$BIGFPR" >/dev/null 2>&1
+is "taking the advice prints it"               "$?" "0"
+is "five fragments, every one of them needed, on three pages" \
+   "$(ls "$GNUPGHOME"/SECRET-page-*.pdf 2>/dev/null | wc --lines)" "3"
+find "$GNUPGHOME" -maxdepth 1 -name 'SECRET*' -delete
+
+printf '\ngen_key answers the key it made, and only that one\n'
+# It used to list the secret keys its address finds, so an older key under
+# the same address came out first -- and pgpid-gen, which takes the first
+# line, would have printed that one's sheets. Its own keyring: the key made
+# here has no business in the one the other checks count.
+NEWHOME=$(mktemp -d) ; chmod 700 "$NEWHOME"
+gpg --homedir "$NEWHOME" --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-generate-key 'Older <same@example.invalid>' ed25519 cert never 2>/dev/null
+OLDFPR=$(gpg --homedir "$NEWHOME" --with-colons --list-keys 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+out=$("$BIN" --homedir "$NEWHOME" --batch gen_key --passphrase 'made up' --eid "$EID" \
+      --name 'Newer' same@example.invalid 2>/dev/null)
+is "three fingerprints, whatever else the address finds" "$(wc --lines <<<"$out")" "3"
+is "none of them the older key's"  "$(grep --count "$OLDFPR" <<<"$out")" "0"
+is "the first is the key that carries the identity" \
+   "$(gpg --homedir "$NEWHOME" --with-colons --list-keys "=UID:urn:eid:$EID" 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')" \
+   "$(head -1 <<<"$out")"
+gpgconf --homedir "$NEWHOME" --kill all >/dev/null 2>&1
+rm -rf "$NEWHOME"
+
+printf '\nsecret_print, then secret_scan: the key comes back\n'
+# The two halves had only ever been checked against each other by hand. Both
+# divisions, printed and read back into a keyring that never held the key:
+# the fingerprint that comes out is the one that went in. Two fragments go on
+# a page, so a shared set of five is read from pages 1 and 3 -- three of its
+# fragments, which is the point -- and a cut one needs all three pages.
+if command -v qrencode >/dev/null 2>&1 && command -v zbarimg >/dev/null 2>&1 \
+   && command -v gfsplit >/dev/null 2>&1 ; then
+    for threshold in 3 5 ; do
+        sheets=$(mktemp -d) ; rebuilt=$(mktemp -d) ; into=$(mktemp -d)
+        chmod 700 "$sheets" "$rebuilt" "$into"
+        "$BIN" --batch secret_print --printer '' --passphrase '' \
+            --threshold "$threshold" --workdir "$sheets" "$FPR" >/dev/null 2>&1
+        pages=("$sheets"/SECRET-page-*.pdf)
+        is "$threshold of 5: three pages" "${#pages[@]}" "3"
+        heads=$(zbarimg --quiet --raw -Sdisable -Sqrcode.enable "${pages[0]}" | cut --characters=1-6 | sort)
+        is "  two codes on the first, both version 6" \
+           "$(grep --count '^~6' <<<"$heads")" "2"
+        is "  numbered 0 and 1, the threshold less one before" \
+           "$(cut --characters=3-4 <<<"$heads" | tr '\n' ' ')" "$((threshold - 1))0 $((threshold - 1))1 "
+        if [[ $threshold == 5 ]] ; then
+            is "  a cut set says so where a share number would be" \
+               "$(cut --characters=5-6 <<<"$heads" | sort -u)" "**"
+        else
+            is "  a share number in two hexadecimal digits" \
+               "$(cut --characters=5-6 <<<"$heads" | grep --count --extended-regexp '^[0-9A-F]{2}$')" "2"
+            pages=("${pages[0]}" "${pages[2]}")
+        fi
+        is "  and reads back to the same key" \
+           "$("$BIN" --homedir "$into" --batch secret_scan --workdir "$rebuilt" "${pages[@]}" 2>/dev/null)" "$FPR"
+        gpgconf --homedir "$into" --kill all >/dev/null 2>&1
+        rm -rf "$sheets" "$rebuilt" "$into"
+    done
+
+    # Sixteen sheets, twelve needed: the head's hexadecimal digits, and a
+    # threshold above five, which gfsplit refused for as long as pgpid gave
+    # it -n before -m.
+    sheets=$(mktemp -d) ; rebuilt=$(mktemp -d) ; into=$(mktemp -d)
+    chmod 700 "$sheets" "$rebuilt" "$into"
+    "$BIN" --batch secret_print --printer '' --passphrase '' --split 16 --threshold 12 \
+        --workdir "$sheets" "$FPR" >/dev/null 2>&1
+    is "twelve of sixteen is printed"     "$?" "0"
+    pages=("$sheets"/SECRET-page-*.pdf)
+    is "  on eight pages"                  "${#pages[@]}" "8"
+    is "  the last numbered F, twelve needed" \
+       "$(zbarimg --quiet --raw -Sdisable -Sqrcode.enable "${pages[7]}" | cut --characters=1-4 | sort | tail -1)" "~6BF"
+    is "  and any six pages bring the key back" \
+       "$("$BIN" --homedir "$into" --batch secret_scan --workdir "$rebuilt" "${pages[@]:2:6}" 2>/dev/null)" "$FPR"
+    gpgconf --homedir "$into" --kill all >/dev/null 2>&1
+    rm -rf "$sheets" "$rebuilt" "$into"
+
+    # What only a damaged or mixed pile shows. A head that starts like ours
+    # and then is not; a version 6 pile with a cut piece among shares; and a
+    # base45 text no encoder writes (":::" is worth 91124, past 65535).
+    frags=$(mktemp -d) ; chmod 700 "$frags"
+    qrencode -o "$frags/damaged.png" -- '~6x0**V6A'
+    qrencode -o "$frags/piece.png" -- '~620**V6A'
+    qrencode -o "$frags/share.png" -- '~62107899NVPZ0U'
+    qrencode -o "$frags/bad0.png" -- '~620**:::'
+    qrencode -o "$frags/bad1.png" -- '~621**$5A'
+    qrencode -o "$frags/bad2.png" -- '~622** B9'
+    qrencode -o "$frags/low0.png" -- '~620a7899NVPZ0U'
+    qrencode -o "$frags/low1.png" -- '~621023LKB7H1:ZL'
+    qrencode -o "$frags/low2.png" -- '~622655L0AYC+R4'
+    qrencode -o "$frags/hex.png" -- '~6AB**V6A'
+    # The draft's own vectors in the versions nothing writes any more: they
+    # decode and combine, and then are not a key, which is as far as a secret
+    # of six bytes can go.
+    qrencode -o "$frags/v5a.png" -- '~520007SM7LS-1x'
+    qrencode -o "$frags/v5b.png" -- '~522101A7Zk8CSL'
+    qrencode -o "$frags/v5c.png" -- '~524200ywUFvbNn'
+    qrencode -o "$frags/v4a.png" -- '~420UE'
+    qrencode -o "$frags/v4b.png" -- '~421dQ'
+    qrencode -o "$frags/v4c.png" -- '~422IElE'
+    mkdir "$frags/w1" "$frags/w2" "$frags/w3" "$frags/w4" "$frags/w5" "$frags/w6" "$frags/w7"
+    is "a damaged head is refused" \
+       "$("$BIN" --batch secret_scan --workdir "$frags/w1" "$frags/damaged.png" 2>&1 | grep --count 'head is damaged')" "1"
+    is "a cut piece among shares is refused" \
+       "$("$BIN" --batch secret_scan --workdir "$frags/w2" "$frags/piece.png" "$frags/share.png" 2>&1 | grep --count 'pieces of a cut secret')" "1"
+    is "base45 that no encoder writes does not decode" \
+       "$("$BIN" --batch secret_scan --workdir "$frags/w3" "$frags"/bad?.png 2>&1 | grep --count 'would not decode')" "1"
+    # A share number is two upper-case hexadecimal digits: one in lower
+    # case, or one written in version 5's three decimal digits, is a damaged
+    # sheet.
+    is "a share number in lower case does not decode" \
+       "$("$BIN" --batch secret_scan --workdir "$frags/w4" "$frags"/low?.png 2>&1 | grep --count 'would not decode')" "1"
+    is "the threshold and the number are hexadecimal in version 6" \
+       "$("$BIN" --batch secret_scan --workdir "$frags/w5" "$frags/hex.png" 2>&1 | grep --count '1 fragment(s) of the 11 needed')" "1"
+    is "version 5 is still read" \
+       "$("$BIN" --batch secret_scan --workdir "$frags/w6" "$frags"/v5?.png 2>&1 | grep --count 'would not import')" "1"
+    is "and version 4" \
+       "$("$BIN" --batch secret_scan --workdir "$frags/w7" "$frags"/v4?.png 2>&1 | grep --count 'would not import')" "1"
+    rm -rf "$frags"
+else
+    printf '  skip  qrencode, zbarimg or gfsplit missing\n'
+fi
 
 # The file is a destination and a source like any other: what goes out through
 # --export-to comes back in through --import-from, into a keyring that never
@@ -948,7 +1164,7 @@ is "no --passphrase to give"      "$?" "2"
 "$BIN" --batch secret_scan --passfrom /dev/null /dev/null >/dev/null 2>&1
 is "no --passfrom either"         "$?" "2"
 is "the help says which versions" \
-   "$("$BIN" secret_scan --help | grep --count 'versions 4 and 5')" "1"
+   "$("$BIN" secret_scan --help | grep --count 'versions 4, 5 and 6')" "1"
 is "and where the old ones are read" \
    "$("$BIN" secret_scan --help | grep --count -- 'bl-pgpkey')" "1"
 
@@ -1054,6 +1270,59 @@ is "it renders" "$( [ -s "$GNUPGHOME/card.svg" ] && echo yes )" "yes"
 # field the tool stopped writing.
 is "with nothing left unfilled" \
    "$(grep --count -- '\${' "$GNUPGHOME/card.svg" 2>/dev/null || true)" "0"
+
+printf '\nthe shapes of one address are one identity\n'
+
+# JJB, 2026-09-18: every uid naming the same email is one identity, so a
+# revocation answers for all of them. Before this, --revoke took one uid per
+# call -- the vCard shape first -- and a certificate stayed half revoked, with
+# a survivor that an expiry refresh later signed back to life (the real case:
+# @kaz.bzh on a member's certificate, revoked in June and alive in September).
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-generate-key "Zoe <zoe@example.org>" ed25519 cert never 2>/dev/null
+ZOE=$(gpg --with-colons --list-keys zoe@example.org 2>/dev/null \
+      | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+# A second address, because the last one may never be revoked.
+"$BIN" cert_email --add keep@example.org --yes --keyservers '' "$ZOE" >/dev/null 2>&1
+is "an address is added as itself, with nothing in front" \
+   "$(gpg --with-colons --list-keys "$ZOE" \
+      | awk --field-separator=: '$1=="uid"{print $10}' \
+      | grep --count '^<keep@example.org>$')" "1"
+
+# The same address in its other shape, as older certificates carry it.
+gpg --batch --quiet --quick-add-uid "$ZOE" "EMAIL: <zoe@example.org>" 2>/dev/null
+standing_zoe() {
+    gpg --with-colons --list-keys "$ZOE" \
+      | awk --field-separator=: '$1=="uid" && $2!="r"{print $10}' \
+      | grep --count 'zoe@example.org'
+}
+is "the certificate carries that address twice" "$(standing_zoe)" "2"
+
+"$BIN" cert_email --revoke zoe@example.org --yes --keyservers '' "$ZOE" >/dev/null 2>&1
+is "revoking an address takes every uid that names it" "$(standing_zoe)" "0"
+is "and leaves the other address alone" \
+   "$("$BIN" cert_email "$ZOE" | awk '{print $1}' | grep --count 'keep@example.org')" "1"
+
+# Back again, and whole: both shapes signed anew, which is the one way a
+# revoked address returns. gpg refuses an identical --quick-add-uid, so each
+# goes through deluid and a fresh self-signature.
+"$BIN" cert_email --add zoe@example.org --yes --keyservers '' "$ZOE" >/dev/null 2>&1
+is "adding it back wakes every shape it had" "$(standing_zoe)" "2"
+
+# The last address cannot go, even written twice: the count is of addresses,
+# not of packets.
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-generate-key "Yann <yann@example.org>" ed25519 cert never 2>/dev/null
+YANN=$(gpg --with-colons --list-keys yann@example.org 2>/dev/null \
+       | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+gpg --batch --quiet --quick-add-uid "$YANN" "EMAIL: <yann@example.org>" 2>/dev/null
+is "the only address is refused, though it is written twice" \
+   "$("$BIN" cert_email --revoke yann@example.org --yes --keyservers '' "$YANN" \
+      >/dev/null 2>&1 ; echo $?)" "1"
+is "and it still stands" \
+   "$(gpg --with-colons --list-keys "$YANN" \
+      | awk --field-separator=: '$1=="uid" && $2!="r"{print $10}' \
+      | grep --count 'yann@example.org')" "2"
 
 printf '\nupgrading a legacy certificate\n'
 # The shape a certificate had before vCard-property uids: one uid carrying
