@@ -69,11 +69,42 @@
  * is sent. */
 /* How far --split may go.
  *
- * Not a buffer size: the QR header is four characters — '~', the version, the
- * threshold less one, and the fragment's number — so the number and the
- * threshold each get exactly one digit. `print_secret` writes it and `scan`
- * reads it back that way, and a sheet nobody can read is discovered on paper. */
-#define PGPID_SPLIT_MAX 10
+ * Not a buffer size: the QR header gives the threshold less one and the
+ * fragment's number one character each -- a decimal digit up to version 5, a
+ * hexadecimal one in version 6, which is all secret_print writes. So sixteen
+ * fragments at most; secret_scan reads that many, and ten from older sheets. */
+#define PGPID_SPLIT_MAX 16
+
+/*
+ * How much of a secret one printed sheet carries, in bytes before encoding.
+ *
+ * Not the QR code's own ceiling. That is 2953 characters at level L — QR
+ * version 40, the largest symbol the format has — and a symbol that big is
+ * one nobody can scan. What decides is how close the paper has to be held.
+ * Measured against zbar through a webcam's blur, in a 640x480 frame:
+ *
+ *    secret   encoded   symbol   the code must fill
+ *     594 B    792 ch     v19     56% of the frame   ← an ed25519 fragment,
+ *     720 B    960 ch     v22     60%                  which is what gen_key
+ *    1024 B   1366 ch     v26     69%                  makes, and what we
+ *    1341 B   1788 ch     v31     77%                  already read badly
+ *
+ * Past that it is a photography session rather than a backup.
+ *
+ * It was 720, on the belief that a gen_key key is a 592-byte ed25519 secret.
+ * It is not: with its three uids and two subkeys it is 1112 bytes, 1250 with
+ * its passphrase kept, so 720 refused the keys this program makes. JJB,
+ * 2026-09-17: 1280 in base64url, which takes both shared -- a version 30
+ * code, where a phone camera in 1080p has read version 28 ones.
+ *
+ * Sheets are written in base45 now (QR version 6), which puts more of a
+ * secret in the same symbol: 1672 bytes is the largest share whose version 6
+ * code is no bigger than that version 30, measured with qrencode and with
+ * ZXing. A gen_key key is a version 24 code there, 26 with its passphrase.
+ * Printed 120 mm wide, a module is 0.99 mm and 0.93 mm; at the limit, 0.83.
+ * Larger goes cut.
+ */
+#define PGPID_SHEET_MAX 1672
 
 #define PGPID_KEYSERVERS_HOST  "keys.foopgp.org"
 #define PGPID_KEYSERVERS_FIRST "hkps://" PGPID_KEYSERVERS_HOST
@@ -125,15 +156,21 @@ void pgpid_try_help(const char *action);
 #define PGPID_KEYS_SECRET  (1u << 0)   /* --list-secret-keys */
 #define PGPID_KEYS_SIGS    (1u << 1)   /* --with-sig-list */
 
+/* How long a user id may be, terminating NUL included. gpg refuses one of
+ * 2047 bytes and takes one of 2000, so whatever it holds fits. It was 512:
+ * a note of 539 bytes was shown cut, and could no longer be found to be
+ * revoked or replaced. */
+#define PGPID_UID_MAX 2048
+
 struct pgpid_keysig {
     char keyid[17];
-    char text[512];      /* the signer's uid, as gpg reports it */
+    char text[PGPID_UID_MAX];  /* the signer's uid, as gpg reports it */
     char address[256];   /* the mail address inside it, or "" */
     long created;
 };
 
 struct pgpid_keyuid {
-    char text[512];      /* as its owner wrote it, escapes undone */
+    char text[PGPID_UID_MAX];  /* as its owner wrote it, escapes undone */
     char address[256];   /* the mail address it carries, or "" */
     char validity;       /* field 2 */
     bool revoked, expired, invalid;
@@ -266,6 +303,12 @@ void pgpid_base64url(const unsigned char *in, size_t len, char *out);
 void pgpid_base64(const unsigned char *in, size_t len, char *out);
 int pgpid_base64url_decode(const char *in, unsigned char *out, size_t max);
 
+/* base45 (RFC 9285), what version 6 of the secret sheets is written in. OUT
+ * takes 3 characters for every 2 octets, plus a NUL; decoding answers the
+ * number of octets, or -1 on anything an encoder could not have written. */
+void pgpid_base45(const unsigned char *in, size_t len, char *out);
+int pgpid_base45_decode(const char *in, unsigned char *out, size_t max);
+
 /* A name, reduced to the letters an identifier is derived from: separators
  * become '<', everything else goes through the reference transliteration —
  * `iconv //TRANSLIT` under C.utf8 — and comes out uppercased.
@@ -383,7 +426,7 @@ bool pgpid_card_certification_key(char *out, size_t max);
 
 /* One uid of a certificate, as the colon listing describes it. */
 struct pgpid_uid {
-    char text[512];    /* as its owner wrote it, escapes undone */
+    char text[PGPID_UID_MAX];  /* as its owner wrote it, escapes undone */
     char validity;     /* field 2 — see pgpid_uid_stands */
     long created;      /* when its self-signature was made */
 };
@@ -426,6 +469,11 @@ const char *pgpid_uid_address(const char *uid, size_t *len);
  * and gpg then refuses an identical one, which is what the confirmation is
  * there to say. */
 bool pgpid_revoke_uid(const char *user, const char *uid, bool assume_yes);
+
+/** Sign a revoked uid again: drop the packet here, add the same string back.
+ *  The revocation and other people's certifications return with the next
+ *  refresh, the revocation older than the new self-signature. */
+bool pgpid_readd_uid(const char *user, const char *uid);
 
 /* Put the primary flag back on an address after a revocation moved it. */
 bool pgpid_fix_primary(const char *user);
