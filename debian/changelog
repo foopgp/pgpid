@@ -1,3 +1,23 @@
+pgpid (0.1.2-1) unstable; urgency=medium
+
+  [ Mnêmê ]
+  * secret_print: a sheet carries 720 bytes, and says which knob to turn
+  * cert_sigs: a certifier we have never met is not a wild pointer
+  * secret_print, secret_scan: QR version 6, in base45
+  * gen_key: answer the key it made, not every key its address finds
+  * secret_print: a sheet carries 1280 bytes, 1672 in base45
+  * secret_print, secret_scan: version 6 numbers a share in two hex digits
+  * secret_print: version 6 only, two fragments to a page
+  * secret_print: give gfsplit -m before -n, or no threshold above five works
+  * A user id holds what gpg takes, not 512 bytes
+  * cert_get: a fingerprint goes to a keyserver with its 0x
+  * Revoking a uid is not the end of it, and adding it back says so
+  * Nothing is kept "for ever" that only servers could keep
+  * One address, one identity: cert_email answers for every uid that names it
+  * ./help2man.sh -v 0.1.2
+
+ -- jjbrucker <jjbrucker@foopgp.org>  Tue, 01 Dec 2026 04:08:51 +0100
+
 pgpid (0.1.1-1) unstable; urgency=medium
 
   [ jjbrucker ]
