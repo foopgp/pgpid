@@ -295,6 +295,10 @@ long pgpid_revocation_time(const char *fpr, const char *pattern);
  * returning PGPID_OK: asking for nowhere is not a failure. */
 int pgpid_send_to_keyservers(const char *fpr, const char *list);
 
+/* True for the option that names the keyservers: -K, --keyservers, and
+ * --keyserver as GnuPG spells it. */
+bool pgpid_is_keyservers_option(const char *arg);
+
 /* MD5 and base64url — what an entity identifier is made of. Written here
  * rather than linked: see md5.c for why, and why that is not the usual
  * "don't write your own crypto" mistake. */
