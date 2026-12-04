@@ -307,7 +307,7 @@ int pgpid_action_cert_get(int argc, char **argv)
             only_fpr = false;
         } else if (!strcmp(a, "-f") || !strcmp(a, "--no-fetch")) {
             fetch = false;
-        } else if (!strcmp(a, "-K") || !strcmp(a, "--keyservers")) {
+        } else if (pgpid_is_keyservers_option(a)) {
             if (++i >= argc) {
                 pgpid_error(_("Error: '%s' wants a list of servers, empty for none."), a);
                 return PGPID_USAGE;

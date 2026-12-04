@@ -1020,7 +1020,7 @@ static int do_import(int argc, char **argv)
             interactive = true;
         } else if (!strcmp(a, "--import-fetch-all")) {
             fetch_all = true;
-        } else if (!strcmp(a, "-K") || !strcmp(a, "--keyservers")) {
+        } else if (pgpid_is_keyservers_option(a)) {
             if (++i >= argc) {
                 pgpid_error(_("Error: '%s' wants a list, empty for none."), a);
                 return PGPID_USAGE;

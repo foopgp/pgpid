@@ -93,7 +93,7 @@ int pgpid_action_cert_revoke(int argc, char **argv)
             }
         } else if ((!strcmp(a, "-d") || !strcmp(a, "--description")) && i + 1 < argc) {
             description = argv[++i];
-        } else if ((!strcmp(a, "-K") || !strcmp(a, "--keyservers")) && i + 1 < argc) {
+        } else if (pgpid_is_keyservers_option(a) && i + 1 < argc) {
             keyservers = argv[++i];
         } else if (!strcmp(a, "-y") || !strcmp(a, "--yes")) {
             assume_yes = true;

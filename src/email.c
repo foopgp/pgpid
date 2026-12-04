@@ -408,7 +408,7 @@ int pgpid_action_cert_email(int argc, char **argv)
             primary_to = wanted;
         } else if (!strcmp(a, "--info")) {
             pgpid_format = PGPID_FMT_INFO;
-        } else if (!strcmp(a, "-K") || !strcmp(a, "--keyservers")) {
+        } else if (pgpid_is_keyservers_option(a)) {
             if (++i >= argc) {
                 pgpid_error(_("Error: '%s' wants a list, empty for none."), a);
                 return PGPID_USAGE;

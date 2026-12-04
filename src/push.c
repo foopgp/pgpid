@@ -62,7 +62,7 @@ int pgpid_action_cert_push(int argc, char **argv)
             export_to = argv[++i];
         } else if (!strcmp(a, "--armor") || !strcmp(a, "--armour")) {
             armor = true;
-        } else if (!strcmp(a, "-K") || !strcmp(a, "--keyservers")) {
+        } else if (pgpid_is_keyservers_option(a)) {
             if (++i >= argc) {
                 pgpid_error(_("Error: '%s' wants a list of servers, empty for none."), a);
                 return PGPID_USAGE;

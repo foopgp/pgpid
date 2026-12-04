@@ -480,7 +480,7 @@ int pgpid_action_cert_property(int argc, char **argv)
             assume_yes = true;
         } else if (!strcmp(a, "--show-unusable") || !strcmp(a, "--showunusable")) {
             show_unusable = true;
-        } else if (!strcmp(a, "-K") || !strcmp(a, "--keyservers")) {
+        } else if (pgpid_is_keyservers_option(a)) {
             if (++i >= argc) {
                 pgpid_error(_("Error: '%s' wants a list, empty for none."), a);
                 return PGPID_USAGE;
