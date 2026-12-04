@@ -271,6 +271,12 @@ bool pgpid_is_fingerprint(const char *s)
     return true;
 }
 
+bool pgpid_is_keyservers_option(const char *arg)
+{
+    return !strcmp(arg, "-K") || !strcmp(arg, "--keyservers")
+        || !strcmp(arg, "--keyserver");
+}
+
 /* Hand a certificate to each server named, and say which ones refused.
  * An empty list is a deliberate "nowhere" and not a failure. */
 int pgpid_send_to_keyservers(const char *fpr, const char *list)

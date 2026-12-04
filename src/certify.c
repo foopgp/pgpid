@@ -512,7 +512,7 @@ int pgpid_action_certify(int argc, char **argv)
                 pgpid_error(_("Error: Unknown credibility value '%s'."), credibility);
                 return PGPID_USAGE;
             }
-        } else if (!strcmp(a, "-K") || !strcmp(a, "--keyservers")) {
+        } else if (pgpid_is_keyservers_option(a)) {
             if (++i >= argc) {
                 pgpid_error(_("Error: '%s' wants a list, empty for none."), a);
                 return PGPID_USAGE;
