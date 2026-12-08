@@ -210,10 +210,10 @@ if [[ -n "$PGPI_U5ID" ]] ; then
 	# the pattern. That check is pgpid's to hold, not a regex copied back here.
 	"$PGPID_BIN" gen_uid "UID:urn:eid:u5$u5id" > /dev/null 2>&1 \
 		|| bl_log crit "Invalid u5 identifier: '$PGPI_U5ID'"
-	PGPID[comment]="u5=$u5id"
+	PGPID[comment]="u5$u5id"
 	bl_log info "${PGPID[comment]}"
 elif PGPID[udid4]=$("$PGPID_BIN" gen_u4 --verify "${mrzarg[@]}") ; then
-	PGPID[comment]="u4=${PGPID[udid4]}"
+	PGPID[comment]="u4${PGPID[udid4]}"
 	bl_log info "${PGPID[comment]}"
 else
 	bl_log crit "can't generate (foo)PGP IDentifier (from data you have validated)"
@@ -223,7 +223,7 @@ printers=($(LANG= lpstat -p 2> >(bl_log crit) | sed -n 's,^printer \([^ ]*\).*,\
 printer="$(bl_radiolist --output-value --default-value "$(lpstat -d | sed 's,.* ,,')" --num-per-line 1 --text "Where to print the ${PGPI_SPLITN} secret fragments ?" "${printers[@]}")"
 lpstat -p "${printer}" 2> >(bl_log crit) | bl_log info
 
-outdir="${PGPI_OUTPATH%/}/PUB_${PGPID[comment]//=*/}${PGPID[comment]#*=}"
+outdir="${PGPI_OUTPATH%/}/PUB_${PGPID[comment]}"
 mkdir -p "$outdir"/{gnupg,temp}
 
 while true ; do
@@ -261,9 +261,7 @@ PGPID[hkp_server]="keys.foopgp.org"
 chmod -R go-rwx "$outdir"
 
 # generate keys
-# ${PGPID[comment]} keeps the u4=/u5= spelling for the log and the JSON, but a
-# uid being minted now gets the standard glued one: pgpid refuses the other.
-FPRS=($("$PGPID_BIN" --homedir "$outdir/gnupg" gen_key --passphrase "${PGPID[passphrase]}" --name "${PGPID[pseudonym]}" --comment "${PGPID[comment]/=/}" --extra-comment "$PGPI_EXTRACOMMENT" "${PGPID[email]}"))
+FPRS=($("$PGPID_BIN" --homedir "$outdir/gnupg" gen_key --passphrase "${PGPID[passphrase]}" --name "${PGPID[pseudonym]}" --comment "${PGPID[comment]}" --extra-comment "$PGPI_EXTRACOMMENT" "${PGPID[email]}"))
 PGPID[frps]="$(declare -p FPRS)"
 
 # print QR codes
@@ -275,7 +273,7 @@ fi
 
 bl_log info "Export PGP first certificate and public ssh key..."
 gpg --homedir "$outdir/gnupg" --armor --export 2> >(bl_log crit) > "$outdir/PGPcert.gpg.asc"
-gpg --homedir "$outdir/gnupg" --export-ssh-key ${FPRS[0]} 2> >(bl_log crit) > "$outdir/ssh_${PGPID[comment]#*=}.pub"
+gpg --homedir "$outdir/gnupg" --export-ssh-key ${FPRS[0]} 2> >(bl_log crit) > "$outdir/ssh_${PGPID[comment]:2}.pub"
 
 bl_log info "Generate JSON file, for eventual futur use..."
 bl_json_from_var --nested PGPID > "$outdir/pgpid.json" 2> >(bl_log crit)
