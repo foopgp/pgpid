@@ -528,25 +528,12 @@ int pgpid_action_cert_tovcard(int argc, char **argv)
         fold(line);
     }
 
-    /* UID: the certificate's own UID:urn:eid: uid passes through below; one
-     * from before it, carried in a comment ("u4=…"), is written here
-     * (draft-foopgp-openpgp-vcard §4.5). A certificate naming two entities
-     * gets none, and is told so. */
+    /* UID: the certificate's own UID:urn:eid: uid passes through below. A
+     * certificate naming two entities gets none, and is told so. */
     unsigned neid = 0;
-    char *eid = pgpid_eid_of_key(key, &neid, true);
-    bool own_uid = false;
-    for (size_t i = 0; i < key->nuid; i++) {
-        const struct pgpid_keyuid *u = &key->uid[i];
-        if (!u->revoked && !u->invalid && !strncmp(u->text, "UID:urn:eid:", 12))
-            own_uid = true;
-    }
-    if (neid > 1) {
+    free(pgpid_eid_of_key(key, &neid, true));
+    if (neid > 1)
         pgpid_error(_("Warning: This certificate names %u different identifiers; the card carries none."), neid);
-    } else if (eid && !own_uid) {
-        snprintf(line, sizeof line, "UID:urn:eid:%s", eid);
-        fold(line);
-    }
-    free(eid);
 
     /* PREF=1 belongs to the address of the uid the certificate flags
      * primary: that is all OpenPGP says about which address comes first.

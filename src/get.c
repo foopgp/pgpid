@@ -63,35 +63,14 @@ static void usage(FILE *out)
  * to refuse (an imprecise search returns several certificates, which is an
  * answer, not a failure).
  *
- * **An entity identifier is searched by its body** — what follows the `u4`,
- * `u5` or `=` — because that is the one string both spellings share. A
- * certificate minted before the separator went away carries
- * `udid4=sRyU…`; one minted after carries `u4sRyU…`; searching either
- * spelling whole finds only its own generation, and there were forty-two
- * legacy-only certificates in one ordinary keyring on the day this was
- * written. The body finds both.
+ * **An entity identifier is searched in its uid**, `UID:urn:eid:u4…`: an
+ * eid anywhere else is none (the former `(u4=…)` beside an address). It may
+ * be typed glued, behind the former separator, bare, or as the whole uid.
  */
-static char *eid_body(const char *term)
+static char *eid_of_term(const char *term)
 {
-    /* Written bare and glued — `u4-zTIla…` — which is how a person types one
-     * off a screen and how the card's Login data holds it. pgpid_eid_of_uid
-     * does not see these: it looks for a *uid*, so it wants either the `UID`
-     * that opens the standard one or the `=` of the old one. Asked for the
-     * modern spelling alone it answered nothing, and the search went out
-     * verbatim — finding only certificates of that same generation, which is
-     * the whole bug this is here to close. */
-    if (pgpid_eid_body_is_sound(term))
-        return strdup(term + 2);
-
-    /* Otherwise a uid, in either spelling: `u4=…`, `udid4=…`, or the whole
-     * `UID:urn:eid:u4…`. What comes back is glued, so the body follows its
-     * first two characters. */
-    char *eid = pgpid_eid_of_uid(term);
-    if (!eid)
-        return NULL;
-    char *body = strlen(eid) > 2 ? strdup(eid + 2) : NULL;
-    free(eid);
-    return body;
+    char eid[64];
+    return pgpid_eid_of_input(term, eid, sizeof eid) ? strdup(eid) : NULL;
 }
 
 /* Percent-encode everything a query string does not take unescaped. The
@@ -145,34 +124,34 @@ void pgpid_refresh(const char *term, const char *keyservers)
 
     bool is_address = strchr(term, '@') != NULL;
 
-    /* Two searches at most, and usually one: the body of an identifier, which
-     * both spellings share, and the term as it was given. The second is not
+    /* Two searches at most, and usually one: the identifier glued to its tag,
+     * and the term as it was given. The second is not
      * redundant — this was measured against our own keyserver, where every
      * spelling answers, and against keys.openpgp.org, which refuses them all
      * with a 400; a server we have not met may sit between the two. A lookup
      * happens because somebody asked for it, so a second request costs
      * nothing anybody notices. */
-    char *body = eid_body(term);
+    char *eid = eid_of_term(term);
     /* A key id or a fingerprint as it is read off a screen, with no "0x": a
      * keyserver takes that for a name. keys.foopgp.org answered "Key not
      * found" to every fingerprint sent this way, and only keys.openpgp.org,
      * which serves a certificate stripped of what it has not verified,
      * answered at all. HKP wants the prefix; bl-pgpid always gave it. */
     char *hex = NULL;
-    if (!body && (strlen(term) == 16 || pgpid_is_fingerprint(term))) {
+    if (!eid && (strlen(term) == 16 || pgpid_is_fingerprint(term))) {
         bool all_hex = true;
         for (const char *p = term; *p; p++)
             all_hex = all_hex && isxdigit((unsigned char)*p);
         if (all_hex && asprintf(&hex, "0x%s", term) < 0)
             hex = NULL;
     }
-    const char *wanted[2] = { body ? body : hex ? hex : term, NULL };
-    if (body && strcmp(body, term) != 0)
+    const char *wanted[2] = { eid ? eid : hex ? hex : term, NULL };
+    if (eid && strcmp(eid, term) != 0)
         wanted[1] = term;
 
     char *copy = strdup(keyservers);
     if (!copy) {
-        free(body);
+        free(eid);
         free(hex);
         return;
     }
@@ -204,7 +183,7 @@ void pgpid_refresh(const char *term, const char *keyservers)
         }
     }
     free(copy);
-    free(body);
+    free(eid);
     free(hex);
 }
 
@@ -374,14 +353,15 @@ int pgpid_action_cert_get(int argc, char **argv)
     pgpid_list_short_start(only_fpr, only_mbox);
     for (int i = first; i < argc; i++) {
         size_t n = 0;
-        /* Locally as remotely: an identifier is looked up by its body, the
-         * one string `u4=sRyU…` and `u4sRyU…` share. gpg matches a pattern
-         * as a substring of the uid, so asking for one spelling whole finds
-         * only certificates of that generation. */
-        char *body = everything ? NULL : eid_body(argv[i]);
-        int r = pgpid_list_short(everything ? NULL : (body ? body : argv[i]),
+        /* Locally, an identifier is looked up in its own uid. */
+        char *eid = everything ? NULL : eid_of_term(argv[i]);
+        char *pattern = NULL;
+        if (eid && asprintf(&pattern, "UID:urn:eid:%s", eid) < 0)
+            pattern = NULL;
+        int r = pgpid_list_short(everything ? NULL : (pattern ? pattern : argv[i]),
                                  only_fpr, only_mbox, &n);
-        free(body);
+        free(pattern);
+        free(eid);
         if (r == PGPID_FAIL)
             return PGPID_FAIL;
         if (r == PGPID_OK)

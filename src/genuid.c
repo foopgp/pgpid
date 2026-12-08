@@ -79,8 +79,9 @@ static bool digest_of(const char *input, bool free_input, unsigned char out[16])
         return true;
     }
 
-    char *eid = pgpid_eid_of_uid(input);
-    /* The identifier may arrive bare rather than inside a uid. */
+    /* The identifier as a person types it, or a whole UID:urn:eid: uid. */
+    char typed[64];
+    char *eid = pgpid_eid_of_input(input, typed, sizeof typed) ? strdup(typed) : NULL;
     const char *found = eid ? eid : input;
 
     if (found[0] == 'u' && found[1] == '4' && strlen(found + 2) >= 22) {

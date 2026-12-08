@@ -5,14 +5,15 @@
  *
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * Two shapes are in the wild and both must be read, because certificates
- * minted before the vCard-uid process are still in everyone's keyring:
+ * The PGP ID format puts the eid in a uid of its own, and only there:
  *
- *   UID:urn:eid:u4D9SrwuxesuMU90PM8xypxQe_48.78_002.19   the standard one
- *   piseb <piseb@mailo.com> (udid4=D9Srwuxesu…)          the deprecated one
+ *   UID:urn:eid:u4D9SrwuxesuMU90PM8xypxQe_48.78_002.19
  *
- * Both render the same way — "u4" or "u5" glued to the body — so that a
- * certificate does not change identity the day it is upgraded.
+ * An eid written anywhere else is no eid. The former shape, the eid in the
+ * comment of a uid with an address (piseb <piseb@mailo.com> (udid4=…)), is
+ * read by pgpid_eid_of_legacy_uid() alone, for the migration that mints the
+ * uid above (uidedit.c), rendered the same way so that a certificate does not
+ * change identity the day it is upgraded.
  *
  * ⚠ The patterns below are a port of BL_PGPID_*_REGEX in bl-pgpid, character
  * for character. They are the one thing duplicated between the shell libraries
@@ -33,9 +34,9 @@
 #define U4_RE   U4H_RE CO_RE
 #define U5_RE   TIME_RE CO_RE
 
-/* The standard shape: a uid that opens with UID and carries u4…/u5… */
-#define STANDARD_RE "^UID.*(u4" U4_RE "|u5" U5_RE ")"
-/* The deprecated one: udid4=…/u5:… anywhere, the digit and body captured
+/* The uid of the PGP ID format: UID:urn:eid:u4…/u5…, nothing else. */
+#define STANDARD_RE "^UID:urn:eid:(u4" U4_RE "|u5" U5_RE ")$"
+/* The former shape: udid4=…/u5:… anywhere, the digit and body captured
  * apart because the rendering glues "u" to them without the separator. */
 #define DEPRECATED_RE "u(did)?(4|5)([=:]|\\.x3a)(" U4_RE "|" U5_RE ")"
 
@@ -69,14 +70,21 @@ static char *dup_range(const char *s, regoff_t start, regoff_t end)
 
 char *pgpid_eid_of_uid(const char *uid)
 {
+    regmatch_t m[2];
+
+    if (!uid || !compile_once())
+        return NULL;
+    if (regexec(&re_standard, uid, 2, m, 0) == 0)
+        return dup_range(uid, m[1].rm_so, m[1].rm_eo);
+    return NULL;
+}
+
+char *pgpid_eid_of_legacy_uid(const char *uid)
+{
     regmatch_t m[5];
 
     if (!uid || !compile_once())
         return NULL;
-
-    /* The deprecated shape is tried first, exactly as the sed script does:
-     * a legacy uid may also start with UID, and its udid4= body is the one
-     * that names the entity. */
     if (regexec(&re_deprecated, uid, 5, m, 0) == 0) {
         char digit = uid[m[2].rm_so];
         char *body = dup_range(uid, m[4].rm_so, m[4].rm_eo);
@@ -92,10 +100,6 @@ char *pgpid_eid_of_uid(const char *uid)
         free(body);
         return out;
     }
-
-    if (regexec(&re_standard, uid, 2, m, 0) == 0)
-        return dup_range(uid, m[1].rm_so, m[1].rm_eo);
-
     return NULL;
 }
 
@@ -146,6 +150,52 @@ bool pgpid_eid_body_is_sound(const char *at)
             return false;
     }
     return true;
+}
+
+/**
+ * Accept an identifier however it was written.
+ *
+ * Glued to its tag, which is what we write; behind the former separator,
+ * which older cards and stickers show; or bare, which is how a value read
+ * aloud off a card or copied from a sticker arrives; or the whole
+ * UID:urn:eid: uid. This is what a person types, not a certificate's uid:
+ * only a UID:urn:eid: uid is matched against it. Bare is tried as a u4 then
+ * as a u5 — the two shapes cannot be mistaken for one another.
+ */
+bool pgpid_eid_of_input(const char *a, char *out, size_t max)
+{
+    /* The whole uid, as it is copied from a listing. */
+    if (!strncmp(a, "UID:urn:eid:", 12))
+        a += 12;
+    /* Longer than the longest eid: not one, and not worth glueing tags onto. */
+    if (strlen(a) > 48)
+        return false;
+    if (pgpid_eid_body_is_sound(a)) {
+        snprintf(out, max, "%s", a);
+        return true;
+    }
+    char glued[64];
+    /* u4=…, u4:…, udid4=… and their u5 counterparts. */
+    if (a[0] == 'u') {
+        const char *p = a + 1;
+        if (!strncmp(p, "did", 3))
+            p += 3;
+        if ((*p == '4' || *p == '5') && (p[1] == '=' || p[1] == ':')) {
+            snprintf(glued, sizeof glued, "u%c%s", *p, p + 2);
+            if (pgpid_eid_body_is_sound(glued)) {
+                snprintf(out, max, "%s", glued);
+                return true;
+            }
+        }
+    }
+    for (char digit = '4'; digit <= '5'; digit++) {
+        snprintf(glued, sizeof glued, "u%c%s", digit, a);
+        if (pgpid_eid_body_is_sound(glued)) {
+            snprintf(out, max, "%s", glued);
+            return true;
+        }
+    }
+    return false;
 }
 
 /*

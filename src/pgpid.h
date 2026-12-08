@@ -248,9 +248,17 @@ const char *pgpid_validity_word(char v);
 /* The reverse: a word to a validity letter, or -1 when it is not one of ours. */
 int pgpid_validity_from_word(const char *word);
 
-/* The entity identifier a uid carries, u4… or u5…, or NULL.
- * Caller frees. Both shapes are recognised — see eid.c. */
+/* The entity identifier of a UID:urn:eid: uid, u4… or u5…, or NULL: an eid
+ * anywhere else is none. Caller frees. */
 char *pgpid_eid_of_uid(const char *uid);
+
+/* An eid as a person types it: u4…, the former u4=…, udid4=…, bare, or the
+ * whole UID:urn:eid: uid. Written glued into OUT. */
+bool pgpid_eid_of_input(const char *a, char *out, size_t max);
+
+/* The eid of the former shape, "(u4=…)" in a uid with an address, or NULL:
+ * for the migration to the uid above only. Caller frees. */
+char *pgpid_eid_of_legacy_uid(const char *uid);
 
 /* The identifier a certificate carries, and how many distinct ones it claims.
  * `standing_only` ignores revoked uids: what it asserts today, not ever.

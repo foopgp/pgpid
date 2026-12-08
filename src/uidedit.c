@@ -230,7 +230,7 @@ bool pgpid_upgrade_uids(const char *user, const char *keyservers)
         usable++;
         if (!name_from)
             name_from = uids[i].text;
-        char *found = pgpid_eid_of_uid(uids[i].text);
+        char *found = pgpid_eid_of_legacy_uid(uids[i].text);
         if (!found)
             continue;
         if (*eid && strcmp(eid, found)) {

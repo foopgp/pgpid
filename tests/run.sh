@@ -301,18 +301,14 @@ is "named by what its signature carries" \
 is "and nothing is invented about them" \
    "$(awk '$1 ~ /^[0-9A-F]{16}$/ && $2 == "-" && $3 == "-"' <<<"$out" | wc --lines)" "1"
 
-# The search that goes to a keyserver. No network in the suite, so what is
-# checked is the term it would send: an identifier is searched by its body,
-# which is the one string `u4=sRyU…` and `u4sRyU…` have in common. Forty-two
-# certificates in one ordinary keyring carried only the legacy spelling on the
-# day this was written, and searching either spelling whole finds only its own
-# generation.
+# An identifier is searched in its UID:urn:eid: uid, however it is typed:
+# glued, behind the former separator, or bare.
 LEGACY="u5=${EID#u5}"
 is "an identifier is found written glued" \
    "$("$BIN" --batch cert_get -f -F "$EID" 2>/dev/null)" "$FPR"
 is "and written the way it used to be" \
    "$("$BIN" --batch cert_get -f -F "$LEGACY" 2>/dev/null)" "$FPR"
-is "and by its body alone, which both spellings share" \
+is "and bare" \
    "$("$BIN" --batch cert_get -f -F "${EID#u5}" 2>/dev/null)" "$FPR"
 # A body that opens with '-' is not hypothetical: domvauthier@gmail.com carries
 # u4=-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76, and JJB asked for it by name. The
@@ -321,9 +317,11 @@ gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
     --quick-generate-key 'dash (u4=-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76) <dash@example.invalid>' \
     ed25519 cert never 2>/dev/null
 DFPR=$(gpg --with-colons --list-keys dash@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
-is "a legacy certificate answers to the modern spelling" \
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-add-uid "$DFPR" 'UID:urn:eid:u4-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76' 2>/dev/null
+is "a body opening with '-' is found" \
    "$("$BIN" --batch cert_get -f -F -- 'u4-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76' 2>/dev/null)" "$DFPR"
-is "and to the one written on it" \
+is "and so typed the former way" \
    "$("$BIN" --batch cert_get -f -F -- 'u4=-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76' 2>/dev/null)" "$DFPR"
 
 # A certifier we do not hold. Printing '-' made the commonest case of all --
@@ -625,11 +623,11 @@ gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
     --quick-set-primary-uid "$GFPR" 'Grace Hopper <grace@example.invalid>' 2>/dev/null
 is "flagged primary, it is PREF=1" "$("$BIN" cert_tovcard "$GFPR" | grep --count 'EMAIL;PREF=1:grace@example.invalid')" "1"
 # A certificate from before the UID:urn:eid: uid carries its identifier in a
-# comment; the card reads it from there (draft-foopgp-openpgp-vcard §4.5).
+# comment, which is no eid: the card gets no UID.
 gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
     --quick-generate-key "Lin Old (u5=${EID#u5}) <lin@example.invalid>" ed25519 cert never 2>/dev/null
 LFPR=$(gpg --with-colons --list-keys lin@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
-is "a legacy comment gives the UID" "$("$BIN" cert_tovcard "$LFPR" | tr -d '\r' | grep --count "^UID:urn:eid:$EID\$")" "1"
+is "a legacy comment gives no UID" "$("$BIN" cert_tovcard "$LFPR" | tr -d '\r' | grep --count "^UID:")" "0"
 is "a bare 'Nobody' is a name"     "$("$BIN" cert_tovcard "$NFPR" | grep --only-matching '^FN:.*' | tr -d '\r')" "FN:Nobody"
 # A uid holding nothing but an address has no name to show, and a card that
 # would say who this is cannot be written.
@@ -1045,21 +1043,28 @@ is "and it is gone"               "$("$BIN" cert_list "$FPR" 2>/dev/null | wc --
 "$BIN" cert_del "$FPR" >/dev/null 2>&1
 is "says 141 for one it has not"  "$?" "141"
 
-printf '\ncertify — the two eid spellings\n'
-# An eid given glued must find the certificate that still spells it with the
-# deprecated separator: a uid is matched by substring, so one spelling never
-# finds the other, and the certifier was told the person had no certificate.
-# Asserted on the identification alone — what follows would write a signature.
-# Both keys are its own: certifying writes, and writing on a certificate the
-# other checks rely on would make them depend on the order they run in.
-gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
-    --quick-generate-key "old (${EID:0:2}=${EID:2}) <old@example.invalid>" ed25519 cert never 2>/dev/null
-OFPR=$(gpg --with-colons --list-keys old@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+printf '\ncertify — the eid in its uid, and nowhere else\n'
+# The eid is read in a UID:urn:eid: uid only: one in the comment of a uid with
+# an address, the former shape, is no eid, and its certificate does not carry
+# it. Asserted on the identification alone — what follows would write a
+# signature. The keys are its own: certifying writes, and writing on a
+# certificate the other checks rely on would make them depend on the order
+# they run in.
 gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
     --quick-generate-key 'certifier <certifier@example.invalid>' ed25519 cert never 2>/dev/null
 CFPR=$(gpg --with-colons --list-keys certifier@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-generate-key "old (${EID:0:2}=${EID:2}) <old@example.invalid>" ed25519 cert never 2>/dev/null
+OFPR=$(gpg --with-colons --list-keys old@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
 "$BIN" certify --keyservers '' --use-privkey "$CFPR" "$OFPR" "$EID" >/dev/null 2>&1
-is "finds an eid spelled the deprecated way"  "$?" "0"
+is "an eid in a comment is no eid"  "$?" "141"
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-generate-key 'new <new@example.invalid>' ed25519 cert never 2>/dev/null
+WFPR=$(gpg --with-colons --list-keys new@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-add-uid "$WFPR" "UID:urn:eid:$EID" 2>/dev/null
+"$BIN" certify --keyservers '' --use-privkey "$CFPR" "$WFPR" "$EID" >/dev/null 2>&1
+is "finds the eid in its uid"  "$?" "0"
 # The refusals still stand. Somebody here carries this identifier, so a
 # fingerprint that is not among them is 143 — "that certificate does not carry
 # that identifier" — and not 141, which says nobody carries it at all.
