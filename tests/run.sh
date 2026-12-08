@@ -310,19 +310,18 @@ is "and written the way it used to be" \
    "$("$BIN" --batch cert_get -f -F "$LEGACY" 2>/dev/null)" "$FPR"
 is "and bare" \
    "$("$BIN" --batch cert_get -f -F "${EID#u5}" 2>/dev/null)" "$FPR"
-# A body that opens with '-' is not hypothetical: domvauthier@gmail.com carries
-# u4=-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76, and JJB asked for it by name. The
+# A body that opens with '-' is not hypothetical: eids in the wild do. The
 # pattern reaches gpg after '--', so the dash is a character and not an option.
+DEID="u4-TESTONLYtestonlyTESTOe_42.17-002.76"
 gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
-    --quick-generate-key 'dash (u4=-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76) <dash@example.invalid>' \
-    ed25519 cert never 2>/dev/null
+    --quick-generate-key 'dash <dash@example.invalid>' ed25519 cert never 2>/dev/null
 DFPR=$(gpg --with-colons --list-keys dash@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
 gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
-    --quick-add-uid "$DFPR" 'UID:urn:eid:u4-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76' 2>/dev/null
+    --quick-add-uid "$DFPR" "UID:urn:eid:$DEID" 2>/dev/null
 is "a body opening with '-' is found" \
-   "$("$BIN" --batch cert_get -f -F -- 'u4-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76' 2>/dev/null)" "$DFPR"
+   "$("$BIN" --batch cert_get -f -F -- "$DEID" 2>/dev/null)" "$DFPR"
 is "and so typed the former way" \
-   "$("$BIN" --batch cert_get -f -F -- 'u4=-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76' 2>/dev/null)" "$DFPR"
+   "$("$BIN" --batch cert_get -f -F -- "u4=${DEID#u4}" 2>/dev/null)" "$DFPR"
 
 # A certifier we do not hold. Printing '-' made the commonest case of all --
 # somebody vouched for this and we have never met them -- into a dead end,
