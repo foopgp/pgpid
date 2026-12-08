@@ -110,24 +110,6 @@ static void match_head(const char *eid, char *out, size_t max)
 }
 
 /**
- * The same head, spelled the deprecated way: the tag, a '=', then the body.
- *
- * Ours write the eid glued to its tag; certificates already in the wild
- * separate the two. A uid is matched by substring, so one spelling never finds
- * the other, and a certificate that carries only the old one would be reported
- * as carrying no identifier at all. Both are offered until every certificate
- * has migrated — gpg lists a key matching several patterns once, so offering
- * two costs nothing but the asking. Empty when the head is not an eid.
- */
-static void match_head_deprecated(const char *head, char *out, size_t max)
-{
-    if ((head[0] == 'u') && (head[1] == '4' || head[1] == '5'))
-        snprintf(out, max, "u%c=%s", head[1], head + 2);
-    else
-        *out = '\0';
-}
-
-/**
  * The fingerprint of the key that will sign.
  *
  * Named, or the one the connected card belongs to. Nothing else: the shell
@@ -176,10 +158,9 @@ static int signing_key(const char *given, char *out, size_t max)
 /**
  * The uids that should carry the signature.
  *
- * The identity uid first — that is what a certification is about. Older
- * certificates, minted before the shape existed, have their identifier
- * somewhere else, and those are taken instead rather than refused. Email
- * uids come last and only when asked.
+ * The identity uid, UID:urn:eid:… — that is what a certification is about.
+ * A certificate without one has no eid to certify, whatever its other uids
+ * say. Email uids come last and only when asked.
  *
  * Revoked and expired uids are left alone: signing them would state
  * something about a name its owner has withdrawn.
@@ -188,83 +169,37 @@ static int signing_key(const char *given, char *out, size_t max)
 #define WINDOW 8                      /* two groups of four, as a card prints them */
 
 /**
- * Accept an identifier however it was written.
- *
- * Glued to its tag, which is what we write; behind the deprecated separator,
- * which certificates in the wild still carry; or bare, which is how a value
- * read aloud off a card or copied from a sticker arrives. Bare is tried as a
- * u4 then as a u5 — the two shapes cannot be mistaken for one another.
- */
-static bool eid_operand(const char *a, char *out, size_t max)
-{
-    /* Longer than the longest eid: not one, and not worth glueing tags onto. */
-    if (strlen(a) > 48)
-        return false;
-    if (pgpid_eid_body_is_sound(a)) {
-        snprintf(out, max, "%s", a);
-        return true;
-    }
-    char glued[64];
-    /* u4=…, u4:…, udid4=… and their u5 counterparts. */
-    if (a[0] == 'u') {
-        const char *p = a + 1;
-        if (!strncmp(p, "did", 3))
-            p += 3;
-        if ((*p == '4' || *p == '5') && (p[1] == '=' || p[1] == ':')) {
-            snprintf(glued, sizeof glued, "u%c%s", *p, p + 2);
-            if (pgpid_eid_body_is_sound(glued)) {
-                snprintf(out, max, "%s", glued);
-                return true;
-            }
-        }
-    }
-    for (char digit = '4'; digit <= '5'; digit++) {
-        snprintf(glued, sizeof glued, "u%c%s", digit, a);
-        if (pgpid_eid_body_is_sound(glued)) {
-            snprintf(out, max, "%s", glued);
-            return true;
-        }
-    }
-    return false;
-}
-
-/**
  * Ask the keyservers who carries this identifier, and bring them here.
  *
  * gpg cannot locate a key by anything but an address, so the index is asked
  * for directly: --search-keys in colon mode answers with whole fingerprints,
- * which --recv-keys then fetches by name. Both spellings, for as long as both
- * exist. A server that will not answer is not a reason to stop.
+ * which --recv-keys then fetches by name. A server that will not answer is not
+ * a reason to stop.
  */
 static void fetch_by_eid(const char *eid, const char *list)
 {
     if (!*list || !*eid)
         return;
-    char spellings[2][80];
-    snprintf(spellings[0], sizeof spellings[0], "%s", eid);
-    snprintf(spellings[1], sizeof spellings[1], "u%c=%s", eid[1], eid + 2);
 
     for (char *copy = strdup(list), *save = NULL,
          *ks = copy ? strtok_r(copy, " \t,", &save) : NULL; ks;
          ks = strtok_r(NULL, " \t,", &save)) {
-        for (unsigned s = 0; s < 2; s++) {
-            char found[8192];
-            const char *search[] = { "--batch", "--with-colons", "--keyserver", ks,
-                                     "--search-keys", spellings[s], NULL };
-            if (pgpid_capture_engine(search, found, sizeof found) < 0)
+        char found[8192];
+        const char *search[] = { "--batch", "--with-colons", "--keyserver", ks,
+                                 "--search-keys", eid, NULL };
+        if (pgpid_capture_engine(search, found, sizeof found) < 0)
+            continue;
+        for (char *line = found, *lsave; (line = strtok_r(line, "\n", &lsave));
+             line = NULL) {
+            if (strncmp(line, "pub:", 4))
                 continue;
-            for (char *line = found, *lsave; (line = strtok_r(line, "\n", &lsave));
-                 line = NULL) {
-                if (strncmp(line, "pub:", 4))
-                    continue;
-                char fpr[41] = "";
-                if (sscanf(line + 4, "%40[0-9A-Fa-f]", fpr) != 1
-                    || !pgpid_is_fingerprint(fpr))
-                    continue;
-                const char *recv[] = { "--quiet", "--keyserver", ks,
-                                       "--recv-keys", fpr, NULL };
-                pgpid_run_engine(recv);
-            }
+            char fpr[41] = "";
+            if (sscanf(line + 4, "%40[0-9A-Fa-f]", fpr) != 1
+                || !pgpid_is_fingerprint(fpr))
+                continue;
+            const char *recv[] = { "--quiet", "--keyserver", ks,
+                                   "--recv-keys", fpr, NULL };
+            pgpid_run_engine(recv);
         }
     }
 }
@@ -358,15 +293,9 @@ static int confirm_fingerprint(char cands[][41], size_t n, char *out, size_t max
     return PGPID_OK;
 }
 
-/** Does this uid carry the identifier, in either spelling? */
-static bool uid_carries(const char *uid, const char *head, const char *old)
-{
-    if (head && strstr(uid, head))
-        return true;
-    return old && *old && strstr(uid, old);
-}
-
-static size_t collect_uids(const char *fpr, const char *head, const char *old,
+/* The uids to sign: the UID:urn:eid: uid carrying the identifier, then the
+ * email uids when asked. */
+static size_t collect_uids(const char *fpr, const char *head,
                            bool all_emails, char out[][UID_MAX], size_t max)
 {
     const char *pat[] = { fpr };
@@ -390,23 +319,11 @@ static size_t collect_uids(const char *fpr, const char *head, const char *old,
             continue;
         if (i < nletters && (letters[i] == 'r' || letters[i] == 'e'))
             continue;
-        if (!strstr(u->text, "UID:urn:eid:"))
+        if (strncmp(u->text, "UID:urn:eid:", 12))
             continue;
-        if (head && !uid_carries(u->text, head, old))
+        if (head && !strstr(u->text + 12, head))
             continue;
         snprintf(out[n++], UID_MAX, "%s", u->text);
-    }
-
-    if (!n && head) {
-        for (size_t i = 0; i < key->nuid && n < max; i++) {
-            const struct pgpid_keyuid *u = &key->uid[i];
-            if (u->revoked || u->invalid)
-                continue;
-            if (i < nletters && (letters[i] == 'r' || letters[i] == 'e'))
-                continue;
-            if (uid_carries(u->text, head, old))
-                snprintf(out[n++], UID_MAX, "%s", u->text);
-        }
     }
 
     if (all_emails) {
@@ -534,7 +451,7 @@ int pgpid_action_certify(int argc, char **argv)
             for (size_t k = 0; a[k] && k < 40; k++)
                 target[k] = (a[k] >= 'a' && a[k] <= 'f') ? a[k] - 32 : a[k];
             target[40] = '\0';
-        } else if (eid_operand(a, eid, sizeof eid)) {
+        } else if (pgpid_eid_of_input(a, eid, sizeof eid)) {
             /* Whichever way it was written, and whichever order it came in. */
         } else {
             pgpid_error(_("Error: '%s' is neither a fingerprint nor an identifier."), a);
@@ -553,7 +470,7 @@ int pgpid_action_certify(int argc, char **argv)
             for (size_t k = 0; line[k] && k < 40; k++)
                 target[k] = (line[k] >= 'a' && line[k] <= 'f') ? line[k] - 32 : line[k];
             target[40] = '\0';
-        } else if (!eid_operand(line, eid, sizeof eid)) {
+        } else if (!pgpid_eid_of_input(line, eid, sizeof eid)) {
             pgpid_error(_("Error: '%s' is neither a fingerprint nor an identifier."), line);
             return PGPID_USAGE;
         }
@@ -577,13 +494,12 @@ int pgpid_action_certify(int argc, char **argv)
         }
     }
 
-    char head[64], old[sizeof head + 2] = "";
-    const char *pats[3] = { NULL, NULL, NULL };
+    char head[64], pat[sizeof head + 12];
+    const char *pats[2] = { NULL, NULL };
     if (*eid) {
         match_head(eid, head, sizeof head);
-        match_head_deprecated(head, old, sizeof old);
-        pats[0] = head;
-        pats[1] = *old ? old : NULL;
+        snprintf(pat, sizeof pat, "UID:urn:eid:%s", head);
+        pats[0] = pat;
     }
 
     /* An identifier and no fingerprint: find who carries it — here, then on
@@ -637,7 +553,7 @@ int pgpid_action_certify(int argc, char **argv)
     }
 
     static char uids[MAX_UIDS][UID_MAX];
-    size_t nuids = collect_uids(target, *eid ? head : NULL, *eid ? old : NULL, all_emails,
+    size_t nuids = collect_uids(target, *eid ? head : NULL, all_emails,
                                 uids, MAX_UIDS);
     if (!nuids) {
         if (*eid) {
