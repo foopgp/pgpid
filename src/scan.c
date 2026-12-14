@@ -47,8 +47,12 @@ static void usage(FILE *out)
         "Output PGP certification key fingerprint.\n"
         "Images may be PNG, JPEG, or PDF.\n"
         "\n"
-        "QR code versions 4, 5 and 6: 6 is what secret_print writes, 4 and 5 what\n"
-        "it wrote before. Versions 1 to 3 were experimental and never released;\n"
+        "QR code versions 4 to 7: 7 is what secret_print writes, 4 to 6 what it\n"
+        "wrote before. A version 7 set carries the secrets without the certificate,\n"
+        "which is taken from the keyring, then asked of the keyserver the sheets\n"
+        "name, the address's Web Key Directory and the keyservers; with none found,\n"
+        "it is rebuilt from the sheets, and the passphrase of a protected key is\n"
+        "then needed. Versions 1 to 3 were experimental and never released;\n"
         "'bl-pgpkey scan' still reads them. A key that arrives protected stays\n"
         "protected: taking the passphrase off is the business of whoever moves it\n"
         "onto a card.\n"
@@ -59,6 +63,11 @@ static void usage(FILE *out)
         "      --cameras                 List the cameras this machine has, and read nothing\n"
         "      --camera-size WIDTHxHEIGHT  Ask the camera for that frame instead of 640x480\n"
         "  -W, --workdir DIRECTORY       Use given working directory instead of a temporary directory (don't forget to shred its content)\n"
+        "  -p, --passphrase PASSPHRASE   Passphrase of a protected key, to rebuild its certificate (version 7)\n"
+        "  -P, --passfrom FILE           Get passphrase from first line of FILE (eg: fifo, tmpfs, /dev/stdin ...)\n"
+        "  -K, --keyservers LIST         Keyservers to ask for the certificate (version 7) - Default: %s\n"
+        "      --offline                 Ask nobody: the keyring, or the sheets alone (version 7)\n"
+        "      --batch                   Never ask anything\n"
         "  -h, --help                    Print this help and exit\n"
         "  -V, --version                 Print the version and exit\n"
         "\n"
@@ -66,7 +75,7 @@ static void usage(FILE *out)
         "the action reads what it is given and stops. With it, it waits in front\n"
         "of the camera until it has enough, or until three codes in a row say\n"
         "nothing.\n"),
-            PGPID_NAME);
+            PGPID_NAME, PGPID_KEYSERVERS);
 }
 
 
@@ -154,7 +163,7 @@ static int take_payloads(char *raw, char parts[][PART_MAX], bool *have,
                         *needed_less_one, max);
             return 3;
         }
-        if (v == 6) {
+        if (v >= 6) {
             int c = at[4] == '*' && at[5] == '*';
             if (*cut < 0)
                 *cut = c;
@@ -405,7 +414,7 @@ static int scan_camera(const char *device, const char *size, const char *workdir
 static int share_number(const char *p, int version, size_t *width)
 {
     int number = 0;
-    if (version == 6) {
+    if (version >= 6) {
         *width = 2;
         for (size_t k = 0; k < 2; k++) {
             char c = p[k];
@@ -461,6 +470,13 @@ int pgpid_action_secret_scan(int argc, char **argv)
     const char *camera = NULL;
     const char *given_size = NULL;
     bool list_only = false;
+    /* For version 7: the passphrase of a protected key, needed only when its
+     * certificate has to be rebuilt; where to look for the certificate; and
+     * whether to look at all. */
+    const char *passphrase = NULL;
+    static char passline[1024];
+    const char *keyservers = PGPID_KEYSERVERS;
+    bool offline = false, batch = false;
     /* A secret is cut into PGPID_SPLIT_MAX fragments at most, so that is how
      * many images there can be to read. More is not a longer job, it is a
      * mistake — and one worth naming before anything is decoded. */
@@ -500,6 +516,37 @@ int pgpid_action_secret_scan(int argc, char **argv)
             given_size = argv[i];
         } else if (!strcmp(a, "--cameras")) {
             list_only = true;
+        } else if (!strcmp(a, "-p") || !strcmp(a, "--passphrase")) {
+            if (++i >= argc) {
+                pgpid_error(_("Error: '%s' wants a passphrase."), a);
+                return PGPID_USAGE;
+            }
+            passphrase = argv[i];
+        } else if (!strcmp(a, "-P") || !strcmp(a, "--passfrom")) {
+            if (++i >= argc) {
+                pgpid_error(_("Error: '%s' wants a file."), a);
+                return PGPID_USAGE;
+            }
+            FILE *f = fopen(argv[i], "r");
+            if (!f) {
+                pgpid_error(_("Error: Cannot read %s."), argv[i]);
+                return PGPID_USAGE;
+            }
+            if (!fgets(passline, sizeof passline, f))
+                passline[0] = '\0';
+            fclose(f);
+            passline[strcspn(passline, "\r\n")] = '\0';
+            passphrase = passline;
+        } else if (pgpid_is_keyservers_option(a)) {
+            if (++i >= argc) {
+                pgpid_error(_("Error: '%s' wants a list of keyservers."), a);
+                return PGPID_USAGE;
+            }
+            keyservers = argv[i];
+        } else if (!strcmp(a, "--offline")) {
+            offline = true;
+        } else if (!strcmp(a, "--batch")) {
+            batch = true;
         } else if (!strcmp(a, "-c") || !strcmp(a, "--camera")) {
             /* The device is optional: zbarcam takes the first camera when it
              * is given none, and naming one matters only where there are
@@ -623,9 +670,9 @@ int pgpid_action_secret_scan(int argc, char **argv)
             goto done;
     }
 
-    if (version < 4 || version > 6) {
+    if (version < 4 || version > 7) {
         pgpid_error(_("Crit: Unsupported qrcode version (%d)."), version);
-        pgpid_error(_("Only versions 4 to 6 are read here. Versions 1 to 3 were "
+        pgpid_error(_("Only versions 4 to 7 are read here. Versions 1 to 3 were "
                     "experimental, never released, and needed an extra passphrase "
                     "that also protected the key."));
         pgpid_error(_("'bl-pgpkey scan' still reads them, should such a sheet turn up."));
@@ -668,7 +715,7 @@ int pgpid_action_secret_scan(int argc, char **argv)
             pgpid_error(_("Error: The fragments would not decode."));
             { rc = PGPID_FAIL; goto done; }
         }
-    } else if (version == 6 && cut == 1) {
+    } else if (version >= 6 && cut == 1) {
         /* Pieces of octets, each written on its own after its "**": decoded
          * one by one, then back to back, in the order of their numbers. */
         static unsigned char joined[1 << 20];
@@ -700,7 +747,7 @@ int pgpid_action_secret_scan(int argc, char **argv)
             size_t width = 0;
             int number = share_number(parts[i], version, &width);
             snprintf(names[at - 1], sizeof names[0], "%.500s/SECRET.%03d", workdir, number);
-            if (number < 1 || !decode_to(parts[i] + width, version == 6, names[at - 1])) {
+            if (number < 1 || !decode_to(parts[i] + width, version >= 6, names[at - 1])) {
                 pgpid_error(_("Error: Fragment %zu would not decode."), i + 1);
                 { rc = PGPID_FAIL; goto done; }
             }
@@ -712,6 +759,39 @@ int pgpid_action_secret_scan(int argc, char **argv)
             pgpid_error(_("Error: gfcombine would not put the fragments back together."));
             { rc = PGPID_FAIL; goto done; }
         }
+    }
+
+    /* Version 7: what came back is a seed record, and the key is the
+     * certificate it belongs to with the secrets slotted in -- or, with no
+     * certificate anywhere, the certificate rebuilt from the sheets. */
+    if (version == 7) {
+        char record[600], where[300];
+        snprintf(record, sizeof record, "%.500s/SECRET.rec", workdir);
+        if (rename(secret, record)) {
+            pgpid_error(_("Error: The fragments would not decode."));
+            { rc = PGPID_FAIL; goto done; }
+        }
+        char typed[1024] = "";
+        const char *pass = passphrase;
+        int restored = pgpid_seed_restore(record, secret, pass, keyservers, offline, where,
+                                          sizeof where);
+        for (int tries = 0; restored == 2 && tries < 3 && !batch; tries++) {
+            if (!pgpid_ask_secret(_("Passphrase of the key on the sheets: "), typed, sizeof typed))
+                break;
+            restored = pgpid_seed_restore(record, secret, typed, keyservers, true, where,
+                                          sizeof where);
+        }
+        explicit_bzero(typed, sizeof typed);
+        pgpid_shred_path(record);
+        if (restored == 2) {
+            pgpid_error(_("Error: The keys on the sheets are protected, and no passphrase "
+                        "given opens them."));
+            { rc = PGPID_FAIL; goto done; }
+        }
+        if (restored) {
+            { rc = PGPID_FAIL; goto done; }
+        }
+        pgpid_error(_("Notice: Certificate from %s."), where);
     }
 
     /* No passphrase: a secret key protected the way RFC 9580 means it imports

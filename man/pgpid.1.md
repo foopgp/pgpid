@@ -528,9 +528,11 @@ Note: Split number should be greater than threshold number.
       only goes on paper cut, which is the equal case. It is refused with
       the numbers rather than printed too dense to scan.
 
-The codes are QR version 6 (draft-foopgp-secret-sheets), two to an A4 page:
-cut each page in two, and keep the halves in different places. Versions 4
-and 5 are no longer written, and secret_scan still reads them.
+The codes are QR version 7 (draft-foopgp-secret-sheets-01), two to an A4
+page: cut each page in two, and keep the halves in different places. They
+carry the secret parts of the keys and the few fields that cannot be
+computed from them; secret_scan finds the certificate, or rebuilds it.
+Versions 4 to 6 are no longer written, and secret_scan still reads them.
 
 Photographs are left out of what is printed. A backup does not need your
 face, and paper is handled by whoever finds it.
@@ -545,8 +547,12 @@ Reconstitute PGP secrets from QRcodes scanned from IMAGES.
 Output PGP certification key fingerprint.
 Images may be PNG, JPEG, or PDF.
 
-QR code versions 4, 5 and 6: 6 is what secret_print writes, 4 and 5 what
-it wrote before. Versions 1 to 3 were experimental and never released;
+QR code versions 4 to 7: 7 is what secret_print writes, 4 to 6 what it
+wrote before. A version 7 set carries the secrets without the certificate,
+which is taken from the keyring, then asked of the keyserver the sheets
+name, the address's Web Key Directory and the keyservers; with none found,
+it is rebuilt from the sheets, and the passphrase of a protected key is
+then needed. Versions 1 to 3 were experimental and never released;
 'bl-pgpkey scan' still reads them. A key that arrives protected stays
 protected: taking the passphrase off is the business of whoever moves it
 onto a card.
@@ -556,6 +562,11 @@ OPTIONS:
       --cameras                 List the cameras this machine has, and read nothing
       --camera-size WIDTHxHEIGHT  Ask the camera for that frame instead of 640x480
   -W, --workdir DIRECTORY       Use given working directory instead of a temporary directory (don't forget to shred its content)
+  -p, --passphrase PASSPHRASE   Passphrase of a protected key, to rebuild its certificate (version 7)
+  -P, --passfrom FILE           Get passphrase from first line of FILE (eg: fifo, tmpfs, /dev/stdin ...)
+  -K, --keyservers LIST         Keyservers to ask for the certificate (version 7) - Default: hkps://keys.foopgp.org hkps://keys.openpgp.org
+      --offline                 Ask nobody: the keyring, or the sheets alone (version 7)
+      --batch                   Never ask anything
   -h, --help                    Print this help and exit
   -V, --version                 Print the version and exit
 
