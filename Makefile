@@ -39,6 +39,11 @@ CFLAGS  ?= -O2 -g
 CFLAGS  += -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes \
            -D_GNU_SOURCE -I$(BUILDDIR)
 
+# libgcrypt, the library gpg itself is built on, for the one thing gpg cannot
+# be asked to do: rebuild a key from the secrets of a version 7 sheet when no
+# certificate can be found (src/seed.c).
+LDLIBS  += -lgcrypt
+
 PREFIX  ?= /usr/local
 BINDIR  ?= $(PREFIX)/bin
 # Where bash-completion looks. The file there only asks the program for its

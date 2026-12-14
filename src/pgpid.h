@@ -365,6 +365,17 @@ bool pgpid_signature_read(const struct pgpid_packet *pkt, unsigned *type,
 bool pgpid_signature_subpacket(const struct pgpid_packet *pkt, unsigned want,
                                const unsigned char **data, size_t *len);
 
+/* Version 7 of the secret sheets (seed.c, draft-foopgp-secret-sheets-01):
+ * the seed record of a cleaned Transferable Secret Key, and the key back
+ * from one -- spliced into its certificate when one is found (the keyring,
+ * the keyserver the record names, a Web Key Directory, KEYSERVERS), rebuilt
+ * otherwise. WHERE says which. restore answers 2 when the key is protected
+ * and PASSPHRASE does not open it. */
+int pgpid_seed_write(const char *tsk_path, const char *out_path, const char *keyserver);
+int pgpid_seed_restore(const char *record_path, const char *tsk_path, const char *passphrase,
+                       const char *keyservers, bool offline, char *where, size_t wmax);
+bool pgpid_seed_needs_passphrase(const char *record_path);
+
 /* The surname and given names, matched out of a string already reduced to
  * the format's alphabet: the first run that satisfies
  * `[A-Z]{1,32}<<[A-Z]{1,32}<[A-Z]{0,32}<`. False when there is none. */

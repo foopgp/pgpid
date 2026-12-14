@@ -872,13 +872,15 @@ is "and there is nothing left to choose the encoding with" \
    "$("$BIN" secret_print --printer '' --passphrase '' --encoding base45 "$FPR" >/dev/null 2>&1 ; echo $?)" "2"
 
 # A share of a shared secret is the size of the secret, so a big key does not
-# go on paper shared however many shares are made — only cut. An rsa3072
-# secret is 1913 bytes where a sheet takes 1672, which is the smallest usual
-# key that shows it. The message has to name the two ways out, since neither
-# is guessable from "it does not fit".
+# go on paper shared however many shares are made — only cut. Version 7
+# prints the secrets alone, and an rsa3072 key with an rsa3072 subkey is
+# still about 1950 bytes of them where a sheet takes 1672. The message has to
+# name the two ways out, since neither is guessable from "it does not fit".
 gpg --batch --pinentry-mode loopback --passphrase '' \
     --quick-generate-key 'Fat <fat@example.invalid>' rsa3072 cert never 2>/dev/null
 BIGFPR=$(gpg --with-colons --list-keys fat@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+gpg --batch --pinentry-mode loopback --passphrase '' \
+    --quick-add-key "$BIGFPR" rsa3072 encr never 2>/dev/null
 out=$("$BIN" secret_print --printer '' --passphrase '' \
       --workdir "$GNUPGHOME" "$BIGFPR" 2>&1)
 is "a secret too dense for a sheet is refused"  "$(grep --count 'still be read back from' <<<"$out")" "1"
@@ -936,8 +938,8 @@ if command -v qrencode >/dev/null 2>&1 && command -v zbarimg >/dev/null 2>&1 \
         pages=("$sheets"/SECRET-page-*.pdf)
         is "$threshold of 5: three pages" "${#pages[@]}" "3"
         heads=$(zbarimg --quiet --raw -Sdisable -Sqrcode.enable "${pages[0]}" | cut --characters=1-6 | sort)
-        is "  two codes on the first, both version 6" \
-           "$(grep --count '^~6' <<<"$heads")" "2"
+        is "  two codes on the first, both version 7" \
+           "$(grep --count '^~7' <<<"$heads")" "2"
         is "  numbered 0 and 1, the threshold less one before" \
            "$(cut --characters=3-4 <<<"$heads" | tr '\n' ' ')" "$((threshold - 1))0 $((threshold - 1))1 "
         if [[ $threshold == 5 ]] ; then
@@ -948,8 +950,12 @@ if command -v qrencode >/dev/null 2>&1 && command -v zbarimg >/dev/null 2>&1 \
                "$(cut --characters=5-6 <<<"$heads" | grep --count --extended-regexp '^[0-9A-F]{2}$')" "2"
             pages=("${pages[0]}" "${pages[2]}")
         fi
-        is "  and reads back to the same key" \
-           "$("$BIN" --homedir "$into" --batch secret_scan --workdir "$rebuilt" "${pages[@]}" 2>/dev/null)" "$FPR"
+        is "  and reads back to the same key, rebuilt from the sheets alone" \
+           "$("$BIN" --homedir "$into" --batch secret_scan --offline --workdir "$rebuilt" "${pages[@]}" 2>/dev/null)" "$FPR"
+        sigs=$(gpg --homedir "$into" --check-sigs "$FPR" 2>&1)
+        is "  each uid and subkey signed anew, and well" \
+           "$(grep --count --extended-regexp '^sig!' <<<"$sigs") $(grep --count --extended-regexp '^sig[-%?]' <<<"$sigs")" \
+           "$(grep --count --extended-regexp '^(uid|sub) ' <<<"$sigs") 0"
         gpgconf --homedir "$into" --kill all >/dev/null 2>&1
         rm -rf "$sheets" "$rebuilt" "$into"
     done
@@ -965,9 +971,25 @@ if command -v qrencode >/dev/null 2>&1 && command -v zbarimg >/dev/null 2>&1 \
     pages=("$sheets"/SECRET-page-*.pdf)
     is "  on eight pages"                  "${#pages[@]}" "8"
     is "  the last numbered F, twelve needed" \
-       "$(zbarimg --quiet --raw -Sdisable -Sqrcode.enable "${pages[7]}" | cut --characters=1-4 | sort | tail -1)" "~6BF"
+       "$(zbarimg --quiet --raw -Sdisable -Sqrcode.enable "${pages[7]}" | cut --characters=1-4 | sort | tail -1)" "~7BF"
     is "  and any six pages bring the key back" \
-       "$("$BIN" --homedir "$into" --batch secret_scan --workdir "$rebuilt" "${pages[@]:2:6}" 2>/dev/null)" "$FPR"
+       "$("$BIN" --homedir "$into" --batch secret_scan --offline --workdir "$rebuilt" "${pages[@]:2:6}" 2>/dev/null)" "$FPR"
+    gpgconf --homedir "$into" --kill all >/dev/null 2>&1
+    rm -rf "$sheets" "$rebuilt" "$into"
+
+    # Version 7 with the certificate at hand: the secrets are slotted back
+    # into it, and nothing is signed anew.
+    sheets=$(mktemp -d) ; rebuilt=$(mktemp -d) ; into=$(mktemp -d)
+    chmod 700 "$sheets" "$rebuilt" "$into"
+    "$BIN" --batch secret_print --printer '' --passphrase '' --workdir "$sheets" "$FPR" >/dev/null 2>&1
+    pages=("$sheets"/SECRET-page-*.pdf)
+    gpg --export "$FPR" | gpg --homedir "$into" --batch --import >/dev/null 2>&1
+    out=$("$BIN" --homedir "$into" --batch secret_scan --offline --workdir "$rebuilt" "${pages[0]}" "${pages[2]}" 2>&1)
+    is "version 7 takes the certificate the keyring holds" \
+       "$(grep --count 'Certificate from the keyring' <<<"$out")" "1"
+    is "  and its signatures are the ones it had" \
+       "$(gpg --homedir "$into" --with-colons --check-sigs "$FPR" 2>/dev/null | awk --field-separator=: '$1=="sig"{print $6}' | sort | tr '\n' ' ')" \
+       "$(gpg --with-colons --check-sigs "$FPR" 2>/dev/null | awk --field-separator=: '$1=="sig"{print $6}' | sort | tr '\n' ' ')"
     gpgconf --homedir "$into" --kill all >/dev/null 2>&1
     rm -rf "$sheets" "$rebuilt" "$into"
 
@@ -1181,16 +1203,14 @@ is "asked and given agree"                        "$BYASK" "$BYOPT"
 is "and says so rather than failing mutely" \
    "$("$BIN" --batch certify --keyservers '' --use-privkey "$CFPR" 2>&1 | grep --count -- '--batch')" "1"
 
-printf '\nscan — versions 4 and 5, and no passphrase\n'
-# The extra passphrase belonged to versions 1 to 3, where it also protected
-# the key it rebuilt. Those are not read here, so scan has no passphrase to
-# take: a key that arrives protected stays protected until totoken strips it.
-"$BIN" --batch secret_scan --passphrase whatever /dev/null >/dev/null 2>&1
-is "no --passphrase to give"      "$?" "2"
-"$BIN" --batch secret_scan --passfrom /dev/null /dev/null >/dev/null 2>&1
-is "no --passfrom either"         "$?" "2"
+printf '\nscan — versions 4 to 7, and the passphrase of version 7\n'
+# The extra passphrase of versions 1 to 3 is gone with them. The one scan
+# takes now is the key's own, for a version 7 set whose certificate has to be
+# rebuilt -- and the key it rebuilds stays protected all the same.
 is "the help says which versions" \
-   "$("$BIN" secret_scan --help | grep --count 'versions 4, 5 and 6')" "1"
+   "$("$BIN" secret_scan --help | grep --count 'versions 4 to 7')" "1"
+is "and what its passphrase is for" \
+   "$("$BIN" secret_scan --help | grep --count -- '--passphrase PASSPHRASE   Passphrase of a protected key')" "1"
 is "and where the old ones are read" \
    "$("$BIN" secret_scan --help | grep --count -- 'bl-pgpkey')" "1"
 
