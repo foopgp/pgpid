@@ -5,6 +5,7 @@ Maintainer: Jean-Jacques Brucker (u4sRyUhEbNU5OwyLEjfSwaXAe_42.17-002.76) <jjbru
 Build-Depends: debhelper-compat (= 13),
   gettext,
   help2man,
+  libgcrypt20-dev,
   lowdown
 Standards-Version: 4.5.1
 Homepage: https://foopgp.org
