@@ -426,6 +426,7 @@ int pgpid_capture_card_status(char *out, size_t max);
 /* Send one ISO 7816 command to the card and keep its status word — for what
  * a listing has no opinion about and gpg will only ask questions about. */
 bool pgpid_card_apdu(const char *apdu, char *sw, size_t max);
+int pgpid_card_curves(char *out, size_t max);
 
 /* What that status word means: 0 when the card agreed, 192 to 194 when a
  * code has that many attempts left, else the class of the problem. */

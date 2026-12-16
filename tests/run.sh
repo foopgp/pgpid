@@ -919,6 +919,12 @@ is "the name is the FN" \
    "$(grep --count --fixed-strings --line-regexp 'FN\x3aNewer' <<<"$uids")" "1"
 is "the address is behind its local part" \
    "$(grep --count '^same <same@example.invalid>$' <<<"$uids")" "1"
+# NIST P-384 since December 2026: the three keys, certify and sign, decrypt,
+# authenticate -- ECDSA, ECDH, ECDSA.
+is "the three keys are on NIST P-384" \
+   "$(gpg --homedir "$NEWHOME" --with-colons --list-keys "=UID:urn:eid:$EID" 2>/dev/null \
+      | awk --field-separator=: '$1=="pub"||$1=="sub"{print $4, $17}' | tr '\n' ' ')" \
+   "19 nistp384 18 nistp384 19 nistp384 "
 gpgconf --homedir "$NEWHOME" --kill all >/dev/null 2>&1
 rm -rf "$NEWHOME"
 

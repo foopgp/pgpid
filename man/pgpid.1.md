@@ -663,6 +663,9 @@ OPTIONS:
   -h, --help                  Print this help and exit
   -V, --version               Print the version and exit
 
+token_curves lists the curves of PGP ID keys the card accepts, newest first
+(nistp384, ed25519), or '?' when the card does not say (OpenPGP card < 3.4).
+
 Return value:
 -   0 if no error and security token is correctly configured for PGP ID.
 - 100 + number of missing PGP ID data fields.

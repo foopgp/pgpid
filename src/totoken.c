@@ -357,6 +357,51 @@ int pgpid_action_secret_totoken(int argc, char **argv)
      * front of a card that merely had something on it. The shell said what
      * was there and asked; --force still skips the question, and --batch
      * still refuses, having nobody to ask. */
+    /* Which curve the key is on: the card is told to hold that one, and a
+     * card that says it cannot is refused here, before it is wiped for a key
+     * it would then turn away. */
+    char curve[64] = "";
+    {
+        char keys[8192];
+        const char *list[] = { "--list-keys", "--with-colons", fpr, NULL };
+        if (pgpid_capture_engine(list, keys, sizeof keys) > 0)
+            for (char *line = keys, *save; (line = strtok_r(line, "\n", &save)); line = NULL) {
+                if (strncmp(line, "pub:", 4))
+                    continue;
+                /* Field 17: the curve's name, for an elliptic-curve key. */
+                const char *p = line;
+                for (int field = 1; field < 17 && p; field++) {
+                    p = strchr(p, ':');
+                    if (p)
+                        p++;
+                }
+                if (p)
+                    snprintf(curve, sizeof curve, "%.*s", (int)strcspn(p, ":"), p);
+                break;
+            }
+    }
+    /* gpg's own numbering in its curve menu, which follows its table of
+     * curves whether or not a line is shown: 1 is Curve 25519, 4 NIST P-384. */
+    const char *menu = !strcmp(curve, "ed25519") ? "1" : !strcmp(curve, "nistp384") ? "4" : NULL;
+    if (!menu) {
+        pgpid_error(_("Error: %s is not a PGP ID key on Ed25519 or NIST P-384 (%s)."),
+                    fpr, *curve ? curve : "?");
+        return PGPID_FAIL;
+    }
+    char curves[128];
+    if (pgpid_card_curves(curves, sizeof curves) >= 0) {
+        bool takes = false;
+        char copy[128];
+        snprintf(copy, sizeof copy, "%s", curves);
+        for (char *c = copy, *save; (c = strtok_r(c, " ", &save)); c = NULL)
+            takes = takes || !strcmp(c, curve);
+        if (!takes) {
+            pgpid_error(_("Error: Card %s does not accept %s keys (it accepts: %s). "
+                        "Nothing was done."), serial, curve, *curves ? curves : "none of ours");
+            return PGPID_FAIL;
+        }
+    }
+
     if (!force && !card_is_blank(card)) {
         pgpid_error(_("Warning: Card %s is not empty: it already carries keys or a"), serial);
         pgpid_error(_("holder. This wipes all of it, and takes the secret parts of"));
@@ -433,7 +478,9 @@ int pgpid_action_secret_totoken(int argc, char **argv)
 
     /* The card is told to hold elliptic-curve keys before the keys arrive:
      * changing that afterwards would wipe them again. */
-    if (pgpid_run_engine_input(setup, "admin\nkey-attr\n2\n1\n2\n1\n2\n1\nquit\n")) {
+    char attributes[64];
+    snprintf(attributes, sizeof attributes, "admin\nkey-attr\n2\n%s\n2\n%s\n2\n%s\nquit\n", menu, menu, menu);
+    if (pgpid_run_engine_input(setup, attributes)) {
         pgpid_error(_("Error: Setting the card's key attributes failed."));
         return PGPID_FAIL;
     }
