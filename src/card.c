@@ -198,3 +198,58 @@ void pgpid_to_hex(const char *in, char *out, size_t max)
     }
     out[n] = '\0';
 }
+
+/**
+ * The key shapes a PGP ID can take that the card says it accepts, newest
+ * first, as gpg names their curves: "nistp384" (ECDSA, ECDH, ECDSA) and
+ * "ed25519" (Ed25519, Curve25519, Ed25519), space separated, into OUT.
+ *
+ * Read from scdaemon's KEY-ATTR-INFO, which is the card's DO FA (OpenPGP
+ * card 3.4, section 4.4.3.11). Answers how many shapes it found, or -1 when
+ * the card says nothing of the kind -- one older than 3.4 -- which is not
+ * the same as a card that accepts none of them.
+ */
+int pgpid_card_curves(char *out, size_t max)
+{
+    const char *argv[8];
+    size_t at = 0;
+    argv[at++] = "gpg-connect-agent";
+    if (pgpid_homedir) {
+        argv[at++] = "--homedir";
+        argv[at++] = pgpid_homedir;
+    }
+    argv[at++] = "SCD SERIALNO";
+    argv[at++] = "SCD GETATTR KEY-ATTR-INFO";
+    argv[at++] = "/bye";
+    argv[at] = NULL;
+
+    *out = '\0';
+    char answer[8192];
+    if (pgpid_capture(argv, answer, sizeof answer) < 0)
+        return -1;
+
+    /* Which slot, 1 to 3, lists which name. */
+    bool announced = false, has[3][2] = { { false } };
+    static const char *const SIGNS[2] = { "nistp384", "ed25519" };
+    static const char *const DECRYPTS[2] = { "nistp384", "cv25519" };
+    for (char *line = answer, *save; (line = strtok_r(line, "\n", &save)); line = NULL) {
+        unsigned slot;
+        char name[64];
+        if (sscanf(line, "S KEY-ATTR-INFO OPENPGP.%u %63s", &slot, name) != 2
+            || slot < 1 || slot > 3)
+            continue;
+        announced = true;
+        for (unsigned k = 0; k < 2; k++)
+            if (!strcmp(name, slot == 2 ? DECRYPTS[k] : SIGNS[k]))
+                has[slot - 1][k] = true;
+    }
+    if (!announced)
+        return -1;
+    int found = 0;
+    for (unsigned k = 0; k < 2; k++)
+        if (has[0][k] && has[1][k] && has[2][k]) {
+            snprintf(out + strlen(out), max - strlen(out), "%s%s", found ? " " : "", SIGNS[k]);
+            found++;
+        }
+    return found;
+}
