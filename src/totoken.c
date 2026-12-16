@@ -35,6 +35,7 @@
  * missing, or the holder refused. */
 #define TOTOKEN_BAD_PASS  40
 #define TOTOKEN_NEED_PASS 41
+#define TOTOKEN_REFUSED   42
 
 static void usage(FILE *out)
 {
@@ -69,9 +70,10 @@ static void usage(FILE *out)
         "-   0 No error\n"
         "-   2 Input/Usage error\n"
         "- %d The passphrase given does not open the secret key\n"
-        "- %d The key is protected and no passphrase was given\n"),
+        "- %d The key is protected and no passphrase was given\n"
+        "- %d The security token does not accept the key's curve; it was left as it was\n"),
             PGPID_NAME, PGPID_NAME, PGPID_KEYSERVERS_HOST, PGPID_KEYSERVERS_FIRST,
-            TOTOKEN_BAD_PASS, TOTOKEN_NEED_PASS);
+            TOTOKEN_BAD_PASS, TOTOKEN_NEED_PASS, TOTOKEN_REFUSED);
 }
 
 static bool first_line_of(const char *path, char *out, size_t max)
@@ -398,7 +400,7 @@ int pgpid_action_secret_totoken(int argc, char **argv)
         if (!takes) {
             pgpid_error(_("Error: Card %s does not accept %s keys (it accepts: %s). "
                         "Nothing was done."), serial, curve, *curves ? curves : "none of ours");
-            return PGPID_FAIL;
+            return TOTOKEN_REFUSED;
         }
     }
 

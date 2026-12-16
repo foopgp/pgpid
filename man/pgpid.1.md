@@ -607,6 +607,7 @@ Return value:
 -   2 Input/Usage error
 - 40 The passphrase given does not open the secret key
 - 41 The key is protected and no passphrase was given
+- 42 The security token does not accept the key's curve; it was left as it was
 ```
 
 ## pgpid secret_del
