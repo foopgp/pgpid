@@ -1,3 +1,26 @@
+pgpid (0.2.0-1) unstable; urgency=medium
+
+  * debian: build-depend on libgcrypt20-dev
+  * An address is written behind its local part, at birth as when added
+  * The eight other catalogues are full: 615 messages each
+  * cert_tovcard: PREF=1 is the address of the uid flagged primary, or nobody's
+  * cert_tovcard: UID from a legacy comment, no PREF but the primary's, fingerprint in capitals
+  * Accept --keyserver as GnuPG spells it, besides -K and --keyservers
+  * The eid is read in a UID:urn:eid: uid only
+  * tests: a fictitious eid for the body opening with '-'
+  * pgpid-gen: the eid written glued, in the log and the JSON too
+  * secret_print, secret_scan: QR version 7, the secrets without the certificate
+  * gen_key on NIST P-384; token_check says which curves the card takes
+  * secret_totoken: exit 42 when the card does not take the key's curve
+  * secret_scan: version 7 keeps the typed passphrase for the next step
+  * secret_scan: 41 and 40 for a version 7 passphrase, and a resume
+  * cert_revoke reads the card and takes 0x; token_check names the certificate
+  * Catalogues full again: 638 messages each
+  * token_check: token_pubkey_algos lists every public key algorithm the card takes
+  * ./help2man.sh -v 0.2.0
+
+ -- jjbrucker <jjbrucker@foopgp.org>  Thu, 17 Dec 2026 19:21:12 +0100
+
 pgpid (0.1.2-1) unstable; urgency=medium
 
   [ Mnêmê ]
