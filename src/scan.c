@@ -21,6 +21,10 @@
  */
 #include "pgpid.h"
 
+/* As secret_totoken's: a caller that has no terminal tells the two apart. */
+#define SCAN_BAD_PASS  40
+#define SCAN_NEED_PASS 41
+
 #include <fcntl.h>
 #include <linux/videodev2.h>
 #include <sys/ioctl.h>
@@ -71,11 +75,22 @@ static void usage(FILE *out)
         "  -h, --help                    Print this help and exit\n"
         "  -V, --version                 Print the version and exit\n"
         "\n"
+        "With --workdir, a version 7 set whose protected key needs rebuilding is\n"
+        "not asked about: the fragments put together stay in the directory, and\n"
+        "the action ends with 41. Run it again with the same --workdir, no IMAGES\n"
+        "and --passfrom or --passphrase to go on from there.\n"
+        "\n"
         "Without --camera, fragments missing are named rather than worked around:\n"
         "the action reads what it is given and stops. With it, it waits in front\n"
         "of the camera until it has enough, or until three codes in a row say\n"
-        "nothing.\n"),
-            PGPID_NAME, PGPID_KEYSERVERS);
+        "nothing.\n"
+        "\n"
+        "Return value:\n"
+        "-   0 No error\n"
+        "-   2 Input/Usage error\n"
+        "- %d The passphrase given does not open the keys (version 7, --workdir)\n"
+        "- %d The keys are protected and no passphrase was given (version 7, --workdir)\n"),
+            PGPID_NAME, PGPID_KEYSERVERS, SCAN_BAD_PASS, SCAN_NEED_PASS);
 }
 
 
@@ -589,7 +604,16 @@ int pgpid_action_secret_scan(int argc, char **argv)
         return n ? PGPID_OK : PGPID_NOTHING;
     }
 
-    if (!nimages && !camera) {
+    /* No images and no camera, in a working directory where a version 7
+     * scan stopped for its passphrase: go on from what it put together. */
+    bool resume = false;
+    if (!nimages && !camera && given_workdir) {
+        char kept[600];
+        struct stat st;
+        snprintf(kept, sizeof kept, "%.500s/SECRET.rec", given_workdir);
+        resume = !stat(kept, &st);
+    }
+    if (!nimages && !camera && !resume) {
         pgpid_error(_("Error: Which images? Name some, or --camera to read them off one."));
         usage(stderr);
         return PGPID_USAGE;
@@ -606,6 +630,10 @@ int pgpid_action_secret_scan(int argc, char **argv)
             return PGPID_FAIL;
         }
     }
+    char secret[600];
+    snprintf(secret, sizeof secret, "%.500s/SECRET", workdir);
+    if (resume)
+        goto restore;
     if (workdir_is_unclean(workdir)) {
         pgpid_error(_("Error: Working directory is unclean (it holds SECRET*)."));
         pgpid_error(_("Suggestion: find '%s' -type f -exec shred --remove {} +"), workdir);
@@ -695,9 +723,6 @@ int pgpid_action_secret_scan(int argc, char **argv)
         { rc = PGPID_FAIL; goto done; }
     }
 
-    char secret[600];
-    snprintf(secret, sizeof secret, "%.500s/SECRET", workdir);
-
     if (version == 4) {
         /* Consecutive pieces: back to back, in order, then decoded whole. */
         static char joined[MAX_PARTS * PART_MAX + 1];
@@ -764,10 +789,11 @@ int pgpid_action_secret_scan(int argc, char **argv)
     /* Version 7: what came back is a seed record, and the key is the
      * certificate it belongs to with the secrets slotted in -- or, with no
      * certificate anywhere, the certificate rebuilt from the sheets. */
-    if (version == 7) {
+restore:
+    if (resume || version == 7) {
         char record[600], where[300];
         snprintf(record, sizeof record, "%.500s/SECRET.rec", workdir);
-        if (rename(secret, record)) {
+        if (!resume && rename(secret, record)) {
             pgpid_error(_("Error: The fragments would not decode."));
             { rc = PGPID_FAIL; goto done; }
         }
@@ -775,25 +801,22 @@ int pgpid_action_secret_scan(int argc, char **argv)
         const char *pass = passphrase;
         int restored = pgpid_seed_restore(record, secret, pass, keyservers, offline, where,
                                           sizeof where);
+        /* A working directory was given: whoever called has its own way of
+         * asking, and comes back with the answer. What was put together stays
+         * where it is until then. */
+        if (restored == 2 && given_workdir) {
+            if (pass) {
+                pgpid_error(_("Error: The passphrase given does not open the keys on the sheets."));
+                { rc = SCAN_BAD_PASS; goto done; }
+            }
+            pgpid_error(_("Notice: The keys on the sheets are protected: their passphrase is needed."));
+            { rc = SCAN_NEED_PASS; goto done; }
+        }
         for (int tries = 0; restored == 2 && tries < 3 && !batch; tries++) {
             if (!pgpid_ask_secret(_("Passphrase of the key on the sheets: "), typed, sizeof typed))
                 break;
             restored = pgpid_seed_restore(record, secret, typed, keyservers, true, where,
                                           sizeof where);
-        }
-        /* Rebuilding re-signs, so the passphrase was typed here; the key
-         * still carries it, and secret_totoken has to strip it next. Left in
-         * the working directory the caller named -- the one pgpid-qrscan and
-         * foodjis already read -- so it is not asked a second time. */
-        if (!restored && *typed && given_workdir) {
-            char path[600];
-            snprintf(path, sizeof path, "%.500s/passphrase", workdir);
-            int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0600);
-            if (fd >= 0) {
-                if (write(fd, typed, strlen(typed)) < 0 || write(fd, "\n", 1) < 0)
-                    pgpid_error(_("Warning: Cannot keep the passphrase for the next step."));
-                close(fd);
-            }
         }
         explicit_bzero(typed, sizeof typed);
         pgpid_shred_path(record);
