@@ -26,13 +26,13 @@
 /* The fields, in the order they are reported. */
 enum {
     F_NAME, F_ID, F_EMAIL, F_SKEY, F_EKEY, F_AKEY, F_CERTURL,
-    F_CKEY, F_TOKEN_ID, F_AVERSION, F_MSN, F_CURVES, F_COUNT,
+    F_CKEY, F_TOKEN_ID, F_AVERSION, F_MSN, F_PUBKEY_ALGOS, F_COUNT,
 };
 
 static const char *const FIELD_NAME[F_COUNT] = {
     "pgpid_name", "pgpid_id", "pgpid_email", "pgpid_Skeyfpr", "pgpid_Ekeyfpr",
     "pgpid_Akeyfpr", "pgpid_certurl", "pgpid_Ckeyfpr", "token_ID",
-    "token_AVersion", "token_MSN", "token_curves",
+    "token_AVersion", "token_MSN", "token_pubkey_algos",
 };
 
 /* The seven a PGP ID needs. The other four are description, not identity:
@@ -217,8 +217,10 @@ static void usage(FILE *out)
         "  -h, --help                  Print this help and exit\n"
         "  -V, --version               Print the version and exit\n"
         "\n"
-        "token_curves lists the curves of PGP ID keys the card accepts, newest first\n"
-        "(nistp384, ed25519), or '?' when the card does not say (OpenPGP card < 3.4).\n"
+        "token_pubkey_algos lists the public key algorithms the card accepts, as gpg\n"
+        "names them (rsa2048, nistp384, ed25519, cv25519...), or '?' when the card\n"
+        "does not say (OpenPGP card < 3.4). A PGP ID key goes on a card listing\n"
+        "nistp384, or both ed25519 and cv25519.\n"
         "\n"
         "Return value:\n"
         "-   0 if no error and security token is correctly configured for PGP ID.\n"
@@ -373,8 +375,8 @@ int pgpid_action_token_check(int argc, char **argv)
     snprintf(f.v[F_AVERSION], sizeof f.v[0], "%s %s", ttype, tversion);
     snprintf(f.v[F_MSN], sizeof f.v[0], "%s %s", manufacturer, serial);
     /* What a key can be written to it: "?" for a card that does not say. */
-    if (pgpid_card_curves(f.v[F_CURVES], sizeof f.v[0]) < 0)
-        snprintf(f.v[F_CURVES], sizeof f.v[0], "?");
+    if (pgpid_card_pubkey_algos(f.v[F_PUBKEY_ALGOS], sizeof f.v[0]) < 0)
+        snprintf(f.v[F_PUBKEY_ALGOS], sizeof f.v[0], "?");
 
     /* The key that certifies may not be the one that signs — a card carries
      * subkeys, and the certification key stays off it. */

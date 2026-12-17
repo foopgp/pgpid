@@ -200,16 +200,17 @@ void pgpid_to_hex(const char *in, char *out, size_t max)
 }
 
 /**
- * The key shapes a PGP ID can take that the card says it accepts, newest
- * first, as gpg names their curves: "nistp384" (ECDSA, ECDH, ECDSA) and
- * "ed25519" (Ed25519, Curve25519, Ed25519), space separated, into OUT.
+ * The public key algorithms the card says it accepts, as gpg names them
+ * ("rsa2048", "nistp384", "ed25519", "cv25519"...), each once, in the order
+ * the card lists them, space separated, into OUT. A name accepted by one slot
+ * only is listed all the same: the slot it goes to is for whoever uses it.
  *
  * Read from scdaemon's KEY-ATTR-INFO, which is the card's DO FA (OpenPGP
- * card 3.4, section 4.4.3.11). Answers how many shapes it found, or -1 when
+ * card 3.4, section 4.4.3.11). Answers how many names it found, or -1 when
  * the card says nothing of the kind -- one older than 3.4 -- which is not
- * the same as a card that accepts none of them.
+ * the same as a card that accepts none.
  */
-int pgpid_card_curves(char *out, size_t max)
+int pgpid_card_pubkey_algos(char *out, size_t max)
 {
     const char *argv[8];
     size_t at = 0;
@@ -228,10 +229,8 @@ int pgpid_card_curves(char *out, size_t max)
     if (pgpid_capture(argv, answer, sizeof answer) < 0)
         return -1;
 
-    /* Which slot, 1 to 3, lists which name. */
-    bool announced = false, has[3][2] = { { false } };
-    static const char *const SIGNS[2] = { "nistp384", "ed25519" };
-    static const char *const DECRYPTS[2] = { "nistp384", "cv25519" };
+    bool announced = false;
+    int found = 0;
     for (char *line = answer, *save; (line = strtok_r(line, "\n", &save)); line = NULL) {
         unsigned slot;
         char name[64];
@@ -239,17 +238,23 @@ int pgpid_card_curves(char *out, size_t max)
             || slot < 1 || slot > 3)
             continue;
         announced = true;
-        for (unsigned k = 0; k < 2; k++)
-            if (!strcmp(name, slot == 2 ? DECRYPTS[k] : SIGNS[k]))
-                has[slot - 1][k] = true;
+        if (pgpid_word_in(out, name))
+            continue;
+        size_t n = strlen(out);
+        if (n + strlen(name) + 2 > max)
+            break;
+        snprintf(out + n, max - n, "%s%s", n ? " " : "", name);
+        found++;
     }
-    if (!announced)
-        return -1;
-    int found = 0;
-    for (unsigned k = 0; k < 2; k++)
-        if (has[0][k] && has[1][k] && has[2][k]) {
-            snprintf(out + strlen(out), max - strlen(out), "%s%s", found ? " " : "", SIGNS[k]);
-            found++;
-        }
-    return found;
+    return announced ? found : -1;
+}
+
+/** Whether WORD is one of the space separated words of LIST. */
+bool pgpid_word_in(const char *list, const char *word)
+{
+    size_t len = strlen(word);
+    for (const char *p = list; (p = strstr(p, word)); p += len)
+        if ((p == list || p[-1] == ' ') && (p[len] == ' ' || !p[len]))
+            return true;
+    return false;
 }
