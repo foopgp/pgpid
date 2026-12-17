@@ -781,6 +781,20 @@ int pgpid_action_secret_scan(int argc, char **argv)
             restored = pgpid_seed_restore(record, secret, typed, keyservers, true, where,
                                           sizeof where);
         }
+        /* Rebuilding re-signs, so the passphrase was typed here; the key
+         * still carries it, and secret_totoken has to strip it next. Left in
+         * the working directory the caller named -- the one pgpid-qrscan and
+         * foodjis already read -- so it is not asked a second time. */
+        if (!restored && *typed && given_workdir) {
+            char path[600];
+            snprintf(path, sizeof path, "%.500s/passphrase", workdir);
+            int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0600);
+            if (fd >= 0) {
+                if (write(fd, typed, strlen(typed)) < 0 || write(fd, "\n", 1) < 0)
+                    pgpid_error(_("Warning: Cannot keep the passphrase for the next step."));
+                close(fd);
+            }
+        }
         explicit_bzero(typed, sizeof typed);
         pgpid_shred_path(record);
         if (restored == 2) {
