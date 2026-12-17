@@ -422,6 +422,7 @@ int pgpid_capture_engine(const char *const *argv, char *out, size_t max);
 bool pgpid_shred_path(const char *path);
 
 int pgpid_capture_card_status(char *out, size_t max);
+const char *pgpid_fpr_arg(const char *typed);
 
 /* Send one ISO 7816 command to the card and keep its status word — for what
  * a listing has no opinion about and gpg will only ask questions about. */

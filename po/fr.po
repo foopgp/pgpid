@@ -3591,8 +3591,13 @@ msgstr "Notice: Pas encore une clé PGP ID, il manque : « %s »."
 
 #: ../src/tokencheck.c:418
 #, c-format
-msgid "Info: A PGP ID key, certified by %s, carrying %s."
-msgstr "Info: Une clé PGP ID, certifiée par %s, portant %s."
+msgid "Info: A PGP ID key: certificate %s, identifier %s."
+msgstr "Info: Une clé PGP ID : certificat %s, identifiant %s."
+
+#: ../src/tokencheck.c
+#, c-format
+msgid "Info: A PGP ID key, identifier %s; its certificate is not here."
+msgstr "Info: Une clé PGP ID, identifiant %s ; son certificat n'est pas ici."
 
 #: ../src/tokendel.c:31
 #, c-format

@@ -420,9 +420,14 @@ int pgpid_action_token_check(int argc, char **argv)
     if (missing)
         return 100 + missing;
 
-    if (!quiet)
-        pgpid_error(_("Info: A PGP ID key, certified by %s, carrying %s."),
+    /* Its certificate may be nowhere this side: the card still says who it
+     * is, and the warning above has said the rest. */
+    if (!quiet && *f.v[F_CKEY])
+        pgpid_error(_("Info: A PGP ID key: certificate %s, identifier %s."),
                     f.v[F_CKEY], f.v[F_ID]);
+    else if (!quiet)
+        pgpid_error(_("Info: A PGP ID key, identifier %s; its certificate is not here."),
+                    f.v[F_ID]);
 
     /* Valid, so it gets remembered -- beside GnuPG's stub, which says only
      * which card holds the secret and has no room for the rest. Written here

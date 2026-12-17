@@ -1263,6 +1263,34 @@ is "announces 40, the passphrase is wrong" \
 is "and they say which is which" \
    "$("$BIN" secret_totoken --help | grep --count -- '- 41 The key is protected and no passphrase')" "1"
 
+printf '\ncert_revoke -- with no description, and a fingerprint as gpg writes it\n'
+# With no --description, one empty line too many answered "no" to gpg's
+# confirmation, and it went round to the reason until it hung up.
+for how in "" "--description Superseded" ; do
+    REVHOME=$(mktemp -d) ; chmod 700 "$REVHOME"
+    gpg --homedir "$REVHOME" --batch --passphrase '' --pinentry-mode loopback \
+        --quick-generate-key 'Revoked <revoked@example.invalid>' ed25519 cert never 2>/dev/null
+    RFPR=$(gpg --homedir "$REVHOME" --with-colons --list-keys 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+    "$BIN" --homedir "$REVHOME" cert_revoke --yes --keyservers '' $how "0x$RFPR" >/dev/null 2>&1
+    is "revoked${how:+ ($how)}, named 0x..." "$?" "0"
+    is "  and the keyring says so" \
+       "$(gpg --homedir "$REVHOME" --with-colons --list-keys "$RFPR" 2>/dev/null | awk --field-separator=: '$1=="pub"{print $2}')" "r"
+    gpgconf --homedir "$REVHOME" --kill all >/dev/null 2>&1
+    rm -rf "$REVHOME"
+done
+
+# secret_del compared what was typed with the keyring's own spelling too.
+REVHOME=$(mktemp -d) ; chmod 700 "$REVHOME"
+gpg --homedir "$REVHOME" --batch --passphrase '' --pinentry-mode loopback \
+    --quick-generate-key 'Forgotten <forgotten@example.invalid>' ed25519 cert never 2>/dev/null
+RFPR=$(gpg --homedir "$REVHOME" --with-colons --list-keys 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+"$BIN" --homedir "$REVHOME" secret_del --yes "0x$RFPR" >/dev/null 2>&1
+is "secret_del takes 0x... too" "$?" "0"
+is "  and the secret is gone" \
+   "$(gpg --homedir "$REVHOME" --with-colons --list-secret-keys 2>/dev/null | grep --count '^sec')" "0"
+gpgconf --homedir "$REVHOME" --kill all >/dev/null 2>&1
+rm -rf "$REVHOME"
+
 printf '\nbash completion\n'
 # The program completes itself: nothing beside it lists the actions, so
 # nothing beside it can fall behind a release.
