@@ -390,16 +390,15 @@ int pgpid_action_secret_totoken(int argc, char **argv)
                     fpr, *curve ? curve : "?");
         return PGPID_FAIL;
     }
-    char curves[128];
-    if (pgpid_card_curves(curves, sizeof curves) >= 0) {
-        bool takes = false;
-        char copy[128];
-        snprintf(copy, sizeof copy, "%s", curves);
-        for (char *c = copy, *save; (c = strtok_r(c, " ", &save)); c = NULL)
-            takes = takes || !strcmp(c, curve);
+    char algos[512];
+    if (pgpid_card_pubkey_algos(algos, sizeof algos) >= 0) {
+        /* Ed25519 signs and authenticates, its decryption subkey is on
+         * Curve25519: the card has to take both. */
+        bool takes = pgpid_word_in(algos, curve)
+                     && (strcmp(curve, "ed25519") || pgpid_word_in(algos, "cv25519"));
         if (!takes) {
             pgpid_error(_("Error: Card %s does not accept %s keys (it accepts: %s). "
-                        "Nothing was done."), serial, curve, *curves ? curves : "none of ours");
+                        "Nothing was done."), serial, curve, *algos ? algos : "-");
             return TOTOKEN_REFUSED;
         }
     }

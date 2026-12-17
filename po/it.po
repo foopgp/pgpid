@@ -27,7 +27,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pgpid 0.0.7-35-g8512aa6\n"
 "Report-Msgid-Bugs-To: jjbrucker@foopgp.org\n"
-"POT-Creation-Date: 2026-12-17 16:55+0100\n"
+"POT-Creation-Date: 2026-12-17 17:07+0100\n"
 "PO-Revision-Date: 2026-08-22 22:58+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -154,7 +154,7 @@ msgstr "Error: «%s» attende una directory."
 #: ../src/scan.c:573 ../src/secretdel.c:78 ../src/secretlist.c:59
 #: ../src/sigs.c:153 ../src/systemadduser.c:416 ../src/systemadmins.c:93
 #: ../src/systemconfhome.c:115 ../src/systemdeluser.c:171
-#: ../src/systemusers.c:114 ../src/token.c:129 ../src/tokencheck.c:261
+#: ../src/systemusers.c:114 ../src/token.c:129 ../src/tokencheck.c:263
 #: ../src/tokendel.c:70 ../src/tokenlist.c:80 ../src/totoken.c:222
 #: ../src/tovcard.c:437 ../src/trustdb.c:653 ../src/trustdb.c:793
 #: ../src/trustdb.c:1040
@@ -543,7 +543,7 @@ msgid "Type yes to go on: "
 msgstr "Battete yes per continuare: "
 
 #: ../src/certrevoke.c:162 ../src/secretdel.c:143 ../src/tokendel.c:138
-#: ../src/totoken.c:418
+#: ../src/totoken.c:417
 msgid "Notice: Nothing done."
 msgstr "Notice: niente fatto."
 
@@ -3650,8 +3650,10 @@ msgid ""
 "  -h, --help                  Print this help and exit\n"
 "  -V, --version               Print the version and exit\n"
 "\n"
-"token_curves lists the curves of PGP ID keys the card accepts, newest first\n"
-"(nistp384, ed25519), or '?' when the card does not say (OpenPGP card < 3.4).\n"
+"token_pubkey_algos lists the public key algorithms the card accepts, as gpg\n"
+"names them (rsa2048, nistp384, ed25519, cv25519...), or '?' when the card\n"
+"does not say (OpenPGP card < 3.4). A PGP ID key goes on a card listing\n"
+"nistp384, or both ed25519 and cv25519.\n"
 "\n"
 "Return value:\n"
 "-   0 if no error and security token is correctly configured for PGP ID.\n"
@@ -3673,9 +3675,10 @@ msgstr ""
 "  -h, --help                  Stampare questo aiuto e uscire\n"
 "  -V, --version               Stampare la versione e uscire\n"
 "\n"
-"token_curves elenca le curve delle chiavi PGP ID che la carta accetta, dalla\n"
-"più recente (nistp384, ed25519), o «?» quando la carta non lo dice (carta\n"
-"OpenPGP < 3.4).\n"
+"token_pubkey_algos elenca gli algoritmi a chiave pubblica che la carta\n"
+"accetta, con i nomi che dà loro gpg (rsa2048, nistp384, ed25519, cv25519…), o\n"
+"«?» quando la carta non lo dice (carta OpenPGP < 3.4). Una chiave PGP ID va su\n"
+"una carta che elenca nistp384, oppure sia ed25519 sia cv25519.\n"
 "\n"
 "Valore di ritorno:\n"
 "-   0 se nessun errore e la chiave di sicurezza è configurata correttamente per PGP ID.\n"
@@ -3683,40 +3686,40 @@ msgstr ""
 "- quindi 107 se mancano tutti i dati richiesti (la carta OpenPGP è probabilmente vuota).\n"
 "- un altro valore non nullo sugli altri errori.\n"
 
-#: ../src/tokencheck.c:272
+#: ../src/tokencheck.c:274
 msgid "Error: No security key answered."
 msgstr "Error: Nessuna chiave di sicurezza ha risposto."
 
-#: ../src/tokencheck.c:293
+#: ../src/tokencheck.c:295
 #, c-format
 msgid "Notice: Fetching the certificate from %s…"
 msgstr "Notice: Recupero del certificato da %s…"
 
-#: ../src/tokencheck.c:366
+#: ../src/tokencheck.c:368
 #, c-format
 msgid "Notice: The key names %u addresses; keeping the first."
 msgstr "Notice: La chiave nomina %u indirizzi; si conserva il primo."
 
-#: ../src/tokencheck.c:368
+#: ../src/tokencheck.c:370
 #, c-format
 msgid "Error: The key names %u identifiers, which cannot both be its."
 msgstr "Error: La chiave nomina %u identificativi, che non possono essere tutti suoi."
 
-#: ../src/tokencheck.c:392
+#: ../src/tokencheck.c:394
 msgid "Warning: No certification key known. Share or fetch the certificate."
 msgstr "Warning: Nessuna chiave di certificazione nota. Condivida o recuperi il certificato."
 
-#: ../src/tokencheck.c:417
+#: ../src/tokencheck.c:419
 #, c-format
 msgid "Notice: Not a PGP ID key yet, missing: '%s'."
 msgstr "Notice: Non ancora una chiave PGP ID, manca: «%s»."
 
-#: ../src/tokencheck.c:426
+#: ../src/tokencheck.c:428
 #, c-format
 msgid "Info: A PGP ID key: certificate %s, identifier %s."
 msgstr "Info: Una chiave PGP ID: certificato %s, identificativo %s."
 
-#: ../src/tokencheck.c:429
+#: ../src/tokencheck.c:431
 #, c-format
 msgid "Info: A PGP ID key, identifier %s; its certificate is not here."
 msgstr "Info: Una chiave PGP ID, identificativo %s; il suo certificato non è qui."
@@ -3932,101 +3935,101 @@ msgstr "Notice: Chiave di sicurezza OpenPGP rilevata: %s."
 msgid "Error: %s is not a PGP ID key on Ed25519 or NIST P-384 (%s)."
 msgstr "Error: %s non è una chiave PGP ID su Ed25519 o NIST P-384 (%s)."
 
-#: ../src/totoken.c:401
+#: ../src/totoken.c:400
 #, c-format
 msgid "Error: Card %s does not accept %s keys (it accepts: %s). Nothing was done."
 msgstr "Error: La carta %s non accetta chiavi %s (accetta: %s). Non è stato fatto nulla."
 
-#: ../src/totoken.c:408
+#: ../src/totoken.c:407
 #, c-format
 msgid "Warning: Card %s is not empty: it already carries keys or a"
 msgstr "Warning: la carta %s non è vuota: porta già chiavi o un"
 
-#: ../src/totoken.c:409
+#: ../src/totoken.c:408
 msgid "holder. This wipes all of it, and takes the secret parts of"
 msgstr "portatore. Questo cancella tutto, e toglie le parti segrete di"
 
-#: ../src/totoken.c:410
+#: ../src/totoken.c:409
 #, c-format
 msgid "%s off this machine. Neither can be undone."
 msgstr "%s da questa macchina. Né l'una né l'altra si disfa."
 
-#: ../src/totoken.c:412
+#: ../src/totoken.c:411
 msgid "Error: --batch was given, so nothing is asked. Add --force."
 msgstr "Error: --batch è stato dato, quindi non si chiede niente. Aggiungete --force."
 
-#: ../src/totoken.c:416
+#: ../src/totoken.c:415
 msgid "Type yes to wipe it: "
 msgstr "Battete yes per cancellarla: "
 
-#: ../src/totoken.c:438
+#: ../src/totoken.c:437
 msgid "Passphrase protecting the secret key: "
 msgstr "Frase d'accesso che protegge la chiave segreta: "
 
-#: ../src/totoken.c:440
+#: ../src/totoken.c:439
 msgid "Error: The key is protected by a passphrase, which has to come off before it can move to a card."
 msgstr "Error: La chiave è protetta da una frase d'accesso, che va tolta prima che possa passare su una carta."
 
-#: ../src/totoken.c:442
+#: ../src/totoken.c:441
 msgid "Notice: Give --passphrase, or --passfrom to keep it off the process list."
 msgstr "Notice: Indicate --passphrase, o --passfrom per tenerla fuori dalla lista dei processi."
 
-#: ../src/totoken.c:452
+#: ../src/totoken.c:451
 #, c-format
 msgid "Error: That passphrase does not open '%s'."
 msgstr "Error: Questa frase d'accesso non apre «%s»."
 
-#: ../src/totoken.c:459
+#: ../src/totoken.c:458
 msgid "Notice: Resetting OpenPGP security token…"
 msgstr "Notice: Azzeramento della chiave di sicurezza OpenPGP…"
 
-#: ../src/totoken.c:462
+#: ../src/totoken.c:461
 msgid "Error: Factory reset of the OpenPGP card failed."
 msgstr "Error: Il ripristino di fabbrica della carta OpenPGP è fallito."
 
-#: ../src/totoken.c:466
+#: ../src/totoken.c:465
 msgid "Notice: Configuring OpenPGP security token…"
 msgstr "Notice: Configurazione della chiave di sicurezza OpenPGP…"
 
-#: ../src/totoken.c:477
+#: ../src/totoken.c:476
 msgid "Error: Configuring the OpenPGP card failed."
 msgstr "Error: La configurazione della carta OpenPGP è fallita."
 
-#: ../src/totoken.c:486
+#: ../src/totoken.c:485
 msgid "Error: Setting the card's key attributes failed."
 msgstr "Error: L'impostazione degli attributi di chiave della carta è fallita."
 
-#: ../src/totoken.c:490
+#: ../src/totoken.c:489
 msgid "Notice: Moving PGP secrets to security token…"
 msgstr "Notice: spostamento dei segreti PGP sulla chiave di sicurezza…"
 
-#: ../src/totoken.c:495
+#: ../src/totoken.c:494
 msgid "Error: Moving the secrets to the card failed."
 msgstr "Error: Lo spostamento dei segreti sulla carta è fallito."
 
-#: ../src/totoken.c:503
+#: ../src/totoken.c:502
 msgid "Error: Cannot draw new codes — the card is left on its factory PIN 123456 and Admin 12345678. Change them now."
 msgstr "Error: Impossibile estrarre nuovi codici — la carta resta col PIN di fabbrica 123456 e Admin 12345678. Li cambi ora."
 
-#: ../src/totoken.c:510
+#: ../src/totoken.c:509
 msgid "Error: Cannot make a temporary file for the new codes."
 msgstr "Error: Impossibile creare un file temporaneo per i nuovi codici."
 
-#: ../src/totoken.c:522
+#: ../src/totoken.c:521
 #, c-format
 msgid "Error: Cannot write the new %s code out."
 msgstr "Error: Impossibile scrivere il nuovo codice %s."
 
-#: ../src/totoken.c:547
+#: ../src/totoken.c:546
 #, c-format
 msgid "Error: Changing the %s code failed (%d). The card is left on its factory code — change it now."
 msgstr "Error: Il cambio del codice %s è fallito (%d). La carta resta col codice di fabbrica — lo cambi ora."
 
-#: ../src/totoken.c:559
+#: ../src/totoken.c:558
 msgid "Warning: Please publish this certificate on the Internet (a keyserver will do)."
 msgstr "Warning: Pubblichi questo certificato su Internet (un server di chiavi va bene)."
 
-#: ../src/totoken.c:563
+#: ../src/totoken.c:562
 #, c-format
 msgid "Notice: Write these down. Nothing else knows them. They can be changed with '%s token_code --replace'."
 msgstr "Notice: annotateli. Nient'altro li conosce. Si cambiano con «%s token_code --replace»."
