@@ -110,7 +110,7 @@ int pgpid_action_cert_revoke(int argc, char **argv)
             pgpid_try_help("cert_revoke");
             return PGPID_USAGE;
         } else if (!fpr) {
-            fpr = a;
+            fpr = pgpid_fpr_arg(a);
         }
     }
 
@@ -123,9 +123,20 @@ int pgpid_action_cert_revoke(int argc, char **argv)
     /* The secret has to be here, or on a key we can reach: gpg will not sign a
      * revocation otherwise, and finding that out after the confirmation would
      * be a poor way to learn it. */
-    struct pgpid_keyring *kr = pgpid_keys_load(NULL, 0, PGPID_KEYS_SECRET);
     bool ours = false;
-    if (kr) {
+    for (int pass = 0; pass < 2 && !ours; pass++) {
+        /* A key on a card is known here only once this keyring has read the
+         * card: before that it holds the certificate and no stub, and gpg
+         * lists no secret. So a card plugged in is read, and the keyring
+         * asked again. */
+        if (pass) {
+            char status[16384];
+            if (pgpid_capture_card_status(status, sizeof status) <= 0)
+                break;
+        }
+        struct pgpid_keyring *kr = pgpid_keys_load(NULL, 0, PGPID_KEYS_SECRET);
+        if (!kr)
+            continue;
         for (size_t i = 0; i < pgpid_keys_count(kr) && !ours; i++) {
             const struct pgpid_key *k = pgpid_keys_at(kr, i);
             ours = k->secret && !strcasecmp(k->fpr, fpr);
@@ -164,7 +175,16 @@ int pgpid_action_cert_revoke(int argc, char **argv)
     /* gpg asks, in order: create it?, which reason, the description ended by an
      * empty line, and one confirmation. */
     char script[1200];
-    snprintf(script, sizeof script, "y\n%c\n%s\n\ny\n", code, description);
+    /* The description is read line by line until an empty one: none given,
+     * that empty line is the first, and one more would answer "no" to the
+     * confirmation -- which sent gpg back to the reason, in a loop, until it
+     * hung up on an empty stdin. One line of it, whatever was typed. */
+    char line[1000];
+    snprintf(line, sizeof line, "%s", description);
+    for (char *p = line; *p; p++)
+        if (*p == '\n' || *p == '\r')
+            *p = ' ';
+    snprintf(script, sizeof script, "y\n%c\n%s%s\ny\n", code, line, *line ? "\n" : "");
     /* --no-tty or gpg goes looking for a terminal it will not find and stops on
      * "cannot open '/dev/tty'", whatever is on the command file descriptor. */
     const char *gen[] = { "--command-fd", "0", "--status-fd", "2", "--no-tty",

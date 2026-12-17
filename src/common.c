@@ -1004,3 +1004,13 @@ int pgpid_run_engine_input(const char *const *argv, const char *text)
 {
     return pgpid_run_engine_io(argv, text, NULL);
 }
+
+/**
+ * A fingerprint as somebody typed it, without the "0x" gpg writes before it
+ * and people copy from its output. Compared as it stands, "0x..." matched no
+ * key, and an action said there was no secret for a key it held.
+ */
+const char *pgpid_fpr_arg(const char *typed)
+{
+    return typed && !strncasecmp(typed, "0x", 2) ? typed + 2 : typed;
+}
