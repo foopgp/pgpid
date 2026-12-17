@@ -26,13 +26,13 @@
 /* The fields, in the order they are reported. */
 enum {
     F_NAME, F_ID, F_EMAIL, F_SKEY, F_EKEY, F_AKEY, F_CERTURL,
-    F_CKEY, F_TOKEN_ID, F_AVERSION, F_MSN, F_COUNT,
+    F_CKEY, F_TOKEN_ID, F_AVERSION, F_MSN, F_PUBKEY_ALGOS, F_COUNT,
 };
 
 static const char *const FIELD_NAME[F_COUNT] = {
     "pgpid_name", "pgpid_id", "pgpid_email", "pgpid_Skeyfpr", "pgpid_Ekeyfpr",
     "pgpid_Akeyfpr", "pgpid_certurl", "pgpid_Ckeyfpr", "token_ID",
-    "token_AVersion", "token_MSN",
+    "token_AVersion", "token_MSN", "token_pubkey_algos",
 };
 
 /* The seven a PGP ID needs. The other four are description, not identity:
@@ -217,6 +217,11 @@ static void usage(FILE *out)
         "  -h, --help                  Print this help and exit\n"
         "  -V, --version               Print the version and exit\n"
         "\n"
+        "token_pubkey_algos lists the public key algorithms the card accepts, as gpg\n"
+        "names them (rsa2048, nistp384, ed25519, cv25519...), or '?' when the card\n"
+        "does not say (OpenPGP card < 3.4). A PGP ID key goes on a card listing\n"
+        "nistp384, or both ed25519 and cv25519.\n"
+        "\n"
         "Return value:\n"
         "-   0 if no error and security token is correctly configured for PGP ID.\n"
         "- 100 + number of missing PGP ID data fields.\n"
@@ -369,6 +374,9 @@ int pgpid_action_token_check(int argc, char **argv)
         snprintf(f.v[F_ID], sizeof f.v[0], "%s", ids[0]);
     snprintf(f.v[F_AVERSION], sizeof f.v[0], "%s %s", ttype, tversion);
     snprintf(f.v[F_MSN], sizeof f.v[0], "%s %s", manufacturer, serial);
+    /* What a key can be written to it: "?" for a card that does not say. */
+    if (pgpid_card_pubkey_algos(f.v[F_PUBKEY_ALGOS], sizeof f.v[0]) < 0)
+        snprintf(f.v[F_PUBKEY_ALGOS], sizeof f.v[0], "?");
 
     /* The key that certifies may not be the one that signs — a card carries
      * subkeys, and the certification key stays off it. */
@@ -414,9 +422,14 @@ int pgpid_action_token_check(int argc, char **argv)
     if (missing)
         return 100 + missing;
 
-    if (!quiet)
-        pgpid_error(_("Info: A PGP ID key, certified by %s, carrying %s."),
+    /* Its certificate may be nowhere this side: the card still says who it
+     * is, and the warning above has said the rest. */
+    if (!quiet && *f.v[F_CKEY])
+        pgpid_error(_("Info: A PGP ID key: certificate %s, identifier %s."),
                     f.v[F_CKEY], f.v[F_ID]);
+    else if (!quiet)
+        pgpid_error(_("Info: A PGP ID key, identifier %s; its certificate is not here."),
+                    f.v[F_ID]);
 
     /* Valid, so it gets remembered -- beside GnuPG's stub, which says only
      * which card holds the secret and has no room for the rest. Written here

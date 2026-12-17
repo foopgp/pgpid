@@ -79,13 +79,13 @@ int pgpid_action_secret_del(int argc, char **argv)
             pgpid_try_help("secret_del");
             return PGPID_USAGE;
         } else if (nwant < sizeof want / sizeof want[0]) {
-            if (!looks_like_fingerprint(a)) {
+            if (!looks_like_fingerprint(pgpid_fpr_arg(a))) {
                 pgpid_error(_("Error: '%s' is not a fingerprint."), a);
                 pgpid_error(_("Notice: 40 or 64 hexadecimal characters. See '%s secret_list'."),
                             PGPID_NAME);
                 return PGPID_USAGE;
             }
-            want[nwant++] = a;
+            want[nwant++] = pgpid_fpr_arg(a);
         }
     }
 

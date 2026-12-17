@@ -63,9 +63,11 @@ static void usage(FILE *out)
         "      only goes on paper cut, which is the equal case. It is refused with\n"
         "      the numbers rather than printed too dense to scan.\n"
         "\n"
-        "The codes are QR version 6 (draft-foopgp-secret-sheets), two to an A4 page:\n"
-        "cut each page in two, and keep the halves in different places. Versions 4\n"
-        "and 5 are no longer written, and secret_scan still reads them.\n"
+        "The codes are QR version 7 (draft-foopgp-secret-sheets-01), two to an A4\n"
+        "page: cut each page in two, and keep the halves in different places. They\n"
+        "carry the secret parts of the keys and the few fields that cannot be\n"
+        "computed from them; secret_scan finds the certificate, or rebuilds it.\n"
+        "Versions 4 to 6 are no longer written, and secret_scan still reads them.\n"
         "\n"
         "Photographs are left out of what is printed. A backup does not need your\n"
         "face, and paper is handled by whoever finds it.\n"),
@@ -407,7 +409,7 @@ static bool append_half(char *buf, size_t max, size_t *at, int y0,
     y += 170;
 
     /* The column stops short of the code's quiet zone. */
-    const char *column[] = { PGPID_NAME " secret_print", PGPID_VERSION, "QR version: 6",
+    const char *column[] = { PGPID_NAME " secret_print", PGPID_VERSION, "QR version: 7",
                              s->host, s->today };
     for (size_t c = 0; ok && c < sizeof column / sizeof *column; c++) {
         size_t n = wrap(column[c], 30, false, lines, 4);
@@ -837,6 +839,20 @@ int pgpid_action_secret_print(int argc, char **argv)
             }
     }
 
+    /* Version 7: the paper carries the seed record, not the export. The
+     * certificate is the rest, and the record names where it is published. */
+    {
+        char rec[600];
+        snprintf(rec, sizeof rec, "%.500s/s.rec", workdir);
+        if (pgpid_seed_write(priv, rec, PGPID_FIRST_KEYSERVER)) {
+            pgpid_error(_("Error: The seed record of %s could not be written."), fpr);
+            pgpid_shred_path(priv);
+            return PGPID_FAIL;
+        }
+        pgpid_shred_path(priv);
+        snprintf(priv, sizeof priv, "%s", rec);
+    }
+
     /* What one sheet would have to carry, now that the export is final: the
      * whole secret if it is shared out, the secret over the number of pieces
      * if it is cut. Checked here, before a single fragment is written, so a
@@ -997,10 +1013,10 @@ int pgpid_action_secret_print(int argc, char **argv)
          * code in two hexadecimal digits, a share number never passing 255 --
          * or "**" in its place for a piece of a cut secret. */
         if (!cut)
-            snprintf(header, sizeof header, "~6%X%zX%02X", (unsigned)(threshold - 1), i,
+            snprintf(header, sizeof header, "~7%X%zX%02X", (unsigned)(threshold - 1), i,
                      (unsigned)atoi(names[i] + 7));
         else
-            snprintf(header, sizeof header, "~6%X%zX**", (unsigned)(threshold - 1), i);
+            snprintf(header, sizeof header, "~7%X%zX**", (unsigned)(threshold - 1), i);
 
         FILE *in = fopen(frag, "r");
         if (!in) {
@@ -1015,7 +1031,9 @@ int pgpid_action_secret_print(int argc, char **argv)
         payload[at] = '\0';
         fclose(in);
 
-        const char *qr[] = { "qrencode", "--level", cut ? "M" : "L", "--type", "ASCII",
+        /* One level up from version 6 for each: the record is a fraction of
+         * the key, and a stain or a fold costs less. */
+        const char *qr[] = { "qrencode", "--level", cut ? "Q" : "M", "--type", "ASCII",
                              "--margin", "0", "--output", matrix, NULL };
         if (pgpid_run_program(qr, payload, NULL)) {
             pgpid_error(_("Error: qrencode would not draw fragment %zu."), i + 1);
@@ -1065,7 +1083,7 @@ int pgpid_action_secret_print(int argc, char **argv)
             pgpid_shred_path(matrix);
             unlink(pdf);
         }
-        unlink(priv);
+        pgpid_shred_path(priv);
         pgpid_error(_("Notice: The working copies are removed. Shred %s if anything "
                     "is left."), workdir);
     } else {

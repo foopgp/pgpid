@@ -27,7 +27,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pgpid 0.0.7-35-g8512aa6\n"
 "Report-Msgid-Bugs-To: jjbrucker@foopgp.org\n"
-"POT-Creation-Date: 2026-09-18 11:26+0200\n"
+"POT-Creation-Date: 2026-12-17 17:07+0100\n"
 "PO-Revision-Date: 2026-08-22 22:58+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -134,29 +134,29 @@ msgstr ""
 msgid "Error: '%s' wants an image."
 msgstr "Error: « %s » attend une image."
 
-#: ../src/avatar.c:501 ../src/get.c:312 ../src/push.c:67
+#: ../src/avatar.c:501 ../src/get.c:291 ../src/push.c:67
 #, c-format
 msgid "Error: '%s' wants a list of servers, empty for none."
 msgstr "Error: « %s » attend une liste de serveurs, vide pour aucun."
 
-#: ../src/avatar.c:508 ../src/main.c:159 ../src/printsecret.c:651
-#: ../src/scan.c:475
+#: ../src/avatar.c:508 ../src/main.c:159 ../src/printsecret.c:653
+#: ../src/scan.c:506
 #, c-format
 msgid "Error: '%s' wants a directory."
 msgstr "Error: « %s » attend un répertoire."
 
-#: ../src/avatar.c:523 ../src/certify.c:530 ../src/certrevoke.c:109
+#: ../src/avatar.c:523 ../src/certify.c:447 ../src/certrevoke.c:109
 #: ../src/changepass.c:119 ../src/changetokencode.c:127
 #: ../src/changetokenmeta.c:206 ../src/del.c:78 ../src/email.c:428
-#: ../src/genkey.c:207 ../src/genu4.c:523 ../src/genuid.c:162 ../src/get.c:334
+#: ../src/genkey.c:207 ../src/genu4.c:523 ../src/genuid.c:163 ../src/get.c:313
 #: ../src/list.c:377 ../src/main.c:194 ../src/printcard.c:222
-#: ../src/printsecret.c:681 ../src/property.c:498 ../src/push.c:81
-#: ../src/scan.c:511 ../src/secretdel.c:78 ../src/secretlist.c:59
+#: ../src/printsecret.c:683 ../src/property.c:498 ../src/push.c:81
+#: ../src/scan.c:573 ../src/secretdel.c:78 ../src/secretlist.c:59
 #: ../src/sigs.c:153 ../src/systemadduser.c:416 ../src/systemadmins.c:93
 #: ../src/systemconfhome.c:115 ../src/systemdeluser.c:171
-#: ../src/systemusers.c:114 ../src/token.c:129 ../src/tokencheck.c:258
-#: ../src/tokendel.c:70 ../src/tokenlist.c:80 ../src/totoken.c:220
-#: ../src/tovcard.c:366 ../src/trustdb.c:653 ../src/trustdb.c:793
+#: ../src/systemusers.c:114 ../src/token.c:129 ../src/tokencheck.c:263
+#: ../src/tokendel.c:70 ../src/tokenlist.c:80 ../src/totoken.c:222
+#: ../src/tovcard.c:437 ../src/trustdb.c:653 ../src/trustdb.c:793
 #: ../src/trustdb.c:1040
 #, c-format
 msgid "Error: Unrecognized option '%s'."
@@ -343,124 +343,124 @@ msgstr ""
 "- %d Se certifier soi-même n'est pas très innovant ! ;-)\n"
 "- %d Ce certificat ne porte pas cet identifiant\n"
 
-#: ../src/certify.c:141
+#: ../src/certify.c:123
 msgid "Error: No card answered, so there is nothing to certify with."
 msgstr "Error: Aucune carte n'a répondu, il n'y a donc rien pour certifier."
 
-#: ../src/certify.c:142
+#: ../src/certify.c:124
 msgid "Say which key with --use-privkey."
 msgstr "Dites quelle clé avec --use-privkey."
 
-#: ../src/certify.c:150
+#: ../src/certify.c:132
 msgid "Error: Cannot list the secret keys."
 msgstr "Error: Impossible de lister les clés secrètes."
 
-#: ../src/certify.c:168
+#: ../src/certify.c:150
 #, c-format
 msgid "Error: '%s' names %s secret key."
 msgstr "Error: « %s » désigne %s clé secrète."
 
-#: ../src/certify.c:322
+#: ../src/certify.c:257
 #, c-format
 msgid "Notice: %zu certificate(s) carry this identifier:"
 msgstr "Notice: %zu certificat(s) portent cet identifiant :"
 
-#: ../src/certify.c:337
+#: ../src/certify.c:272
 #, c-format
 msgid "Characters %u to %u of the fingerprint on the card: "
 msgstr "Caractères %u à %u de l'empreinte inscrite sur la carte : "
 
-#: ../src/certify.c:347
+#: ../src/certify.c:282
 msgid "Error: Those eight characters fit more than one certificate."
 msgstr "Error: Ces huit caractères correspondent à plus d'un certificat."
 
-#: ../src/certify.c:354
+#: ../src/certify.c:289
 msgid "Error: No certificate here has those characters there."
 msgstr "Error: Aucun certificat ici ne porte ces caractères à cet endroit."
 
-#: ../src/certify.c:492 ../src/trustdb.c:777
+#: ../src/certify.c:409 ../src/trustdb.c:777
 #, c-format
 msgid "Error: '%s' wants a key."
 msgstr "Error: « %s » attend une clé."
 
-#: ../src/certify.c:506 ../src/genu4.c:532 ../src/property.c:465
+#: ../src/certify.c:423 ../src/genu4.c:532 ../src/property.c:465
 #: ../src/systemadduser.c:424 ../src/trustdb.c:628
 #, c-format
 msgid "Error: '%s' wants a value."
 msgstr "Error: « %s » attend une valeur."
 
-#: ../src/certify.c:512 ../src/trustdb.c:674
+#: ../src/certify.c:429 ../src/trustdb.c:674
 #, c-format
 msgid "Error: Unknown credibility value '%s'."
 msgstr "Error: Valeur de crédibilité inconnue « %s »."
 
-#: ../src/certify.c:517 ../src/email.c:413 ../src/property.c:485
+#: ../src/certify.c:434 ../src/email.c:413 ../src/property.c:485
 #: ../src/trustdb.c:1025
 #, c-format
 msgid "Error: '%s' wants a list, empty for none."
 msgstr "Error: « %s » attend une liste, vide pour aucun."
 
-#: ../src/certify.c:540 ../src/certify.c:557
+#: ../src/certify.c:457 ../src/certify.c:474
 #, c-format
 msgid "Error: '%s' is neither a fingerprint nor an identifier."
 msgstr "Error: « %s » n'est ni une empreinte ni un identifiant."
 
-#: ../src/certify.c:549
+#: ../src/certify.c:466
 msgid "Whom are you certifying? A fingerprint or an identifier: "
 msgstr "Qui certifiez-vous ? Une empreinte ou un identifiant : "
 
-#: ../src/certify.c:602
+#: ../src/certify.c:518
 #, c-format
 msgid "Error: More than %d certificates carry '%s'."
 msgstr "Error: Plus de %d certificats portent « %s »."
 
-#: ../src/certify.c:604
+#: ../src/certify.c:520
 msgid "Notice: Name the fingerprint to say which one."
 msgstr "Notice: Donnez l'empreinte pour dire lequel."
 
-#: ../src/certify.c:608
+#: ../src/certify.c:524
 #, c-format
 msgid "Error: Nobody here or on the keyservers carries '%s'."
 msgstr "Error: Personne ici ni sur les serveurs de clés ne porte « %s »."
 
-#: ../src/certify.c:620
+#: ../src/certify.c:536
 #, c-format
 msgid "Error: Nobody here carries '%s'."
 msgstr "Error: Personne ici ne porte « %s »."
 
-#: ../src/certify.c:624
+#: ../src/certify.c:540
 #, c-format
 msgid "Error: %s carries '%s', and %s does not."
 msgstr "Error: %s porte « %s », et %s ne le porte pas."
 
-#: ../src/certify.c:630 ../src/systemconfhome.c:204
+#: ../src/certify.c:546 ../src/systemconfhome.c:204
 #, c-format
 msgid "Error: No certificate here carries %s."
 msgstr "Error: Aucun certificat ici ne porte %s."
 
-#: ../src/certify.c:635
+#: ../src/certify.c:551
 msgid "Warning: Self-certification is not innovative! ;-)"
 msgstr "Warning: S'auto-certifier n'a rien de neuf ! ;-)"
 
-#: ../src/certify.c:644
+#: ../src/certify.c:560
 #, c-format
 msgid "Error: %s carries no usable uid for '%s'."
 msgstr "Error: %s ne porte aucun uid utilisable pour « %s »."
 
-#: ../src/certify.c:647
+#: ../src/certify.c:563
 #, c-format
 msgid "Crit: %s carries no identity uid — the certificate looks broken."
 msgstr "Crit: %s ne porte aucun uid d'identité — le certificat semble corrompu."
 
-#: ../src/certify.c:660
+#: ../src/certify.c:576
 msgid "Info: --credibility means nothing when revoking; ignored."
 msgstr "Info: --credibility n'a pas de sens lors d'une révocation ; ignoré."
 
-#: ../src/certify.c:680
+#: ../src/certify.c:596
 msgid "Notice: gpg reported no error, which does not mean it found a certification to revoke."
 msgstr "Notice: gpg n'a signalé aucune erreur, ce qui ne veut pas dire qu'il a trouvé une certification à révoquer."
 
-#: ../src/certify.c:683
+#: ../src/certify.c:599
 #, c-format
 msgid "Notice: Signed %zu uid(s) of certificate %s."
 msgstr "Notice: %zu uid signé(s) dans le certificat %s."
@@ -522,56 +522,56 @@ msgstr "Notice: unspecified, compromised, superseded, unused."
 msgid "Error: Which certificate? Name it by fingerprint."
 msgstr "Error: Quel certificat ? Nommez-le par son empreinte."
 
-#: ../src/certrevoke.c:136
+#: ../src/certrevoke.c:147
 #, c-format
 msgid "Error: No secret for '%s' here, so it cannot be revoked."
 msgstr "Error: Aucun secret pour « %s » ici, il ne peut donc pas être révoqué."
 
-#: ../src/certrevoke.c:137
+#: ../src/certrevoke.c:148
 #, c-format
 msgid "Notice: Revoking needs the key itself. '%s cert_del' only forgets it."
 msgstr "Notice: Révoquer demande la clé elle-même. « %s cert_del » ne fait que l'oublier."
 
-#: ../src/certrevoke.c:144 ../src/secretdel.c:135 ../src/tokendel.c:142
+#: ../src/certrevoke.c:155 ../src/secretdel.c:135 ../src/tokendel.c:142
 msgid "Error: --batch was given, so nothing is asked. Add --yes."
 msgstr "Error: --batch a été donné, donc rien n'est demandé. Ajoutez --yes."
 
-#: ../src/certrevoke.c:148
+#: ../src/certrevoke.c:159
 #, c-format
 msgid "Notice: About to revoke %s, for good, and tell the keyservers."
 msgstr "Notice: Sur le point de révoquer %s, définitivement, et de le dire aux serveurs de clés."
 
-#: ../src/certrevoke.c:149 ../src/secretdel.c:141 ../src/tokendel.c:136
+#: ../src/certrevoke.c:160 ../src/secretdel.c:141 ../src/tokendel.c:136
 msgid "Type yes to go on: "
 msgstr "Tapez yes pour continuer : "
 
-#: ../src/certrevoke.c:151 ../src/secretdel.c:143 ../src/tokendel.c:138
-#: ../src/totoken.c:371
+#: ../src/certrevoke.c:162 ../src/secretdel.c:143 ../src/tokendel.c:138
+#: ../src/totoken.c:417
 msgid "Notice: Nothing done."
 msgstr "Notice: Rien n'a été fait."
 
-#: ../src/certrevoke.c:159
+#: ../src/certrevoke.c:170
 msgid "Error: Cannot write the revocation anywhere."
 msgstr "Error: Impossible d'écrire la révocation où que ce soit."
 
-#: ../src/certrevoke.c:174
+#: ../src/certrevoke.c:194
 msgid "Error: The revocation was not produced."
 msgstr "Error: La révocation n'a pas été produite."
 
-#: ../src/certrevoke.c:183
+#: ../src/certrevoke.c:203
 msgid "Error: The revocation was produced but would not import."
 msgstr "Error: La révocation a été produite mais n'a pas pu être importée."
 
-#: ../src/certrevoke.c:186
+#: ../src/certrevoke.c:206
 #, c-format
 msgid "Notice: %s is revoked here."
 msgstr "Notice: %s est révoqué ici."
 
-#: ../src/certrevoke.c:190
+#: ../src/certrevoke.c:210
 msgid "Notice: Not published. Until it is, others still trust this key."
 msgstr "Notice: Non publié. Tant que ça dure, les autres font encore confiance à cette clé."
 
-#: ../src/certrevoke.c:194
+#: ../src/certrevoke.c:214
 msgid "Warning: The revocation could not be published. Others still trust this key."
 msgstr "Warning: La révocation n'a pas pu être publiée. Les autres font encore confiance à cette clé."
 
@@ -611,8 +611,8 @@ msgstr ""
 "liste des processus de cette machine. Les formes par fichier sont là pour ça.\n"
 
 #: ../src/changepass.c:49 ../src/changetokencode.c:57
-#: ../src/changetokenmeta.c:57 ../src/genkey.c:164 ../src/printsecret.c:94
-#: ../src/property.c:378 ../src/totoken.c:81
+#: ../src/changetokenmeta.c:57 ../src/genkey.c:164 ../src/printsecret.c:96
+#: ../src/property.c:378 ../src/scan.c:547 ../src/totoken.c:83
 #, c-format
 msgid "Error: Cannot read %s."
 msgstr "Error: Impossible de lire %s."
@@ -642,8 +642,8 @@ msgstr "Error: Les deux phrases de passe sont nécessaires — l'actuelle avec -
 msgid "--newpassphrase or --newpassfrom. Empty strings mean none."
 msgstr "--newpassphrase ou --newpassfrom. Une chaîne vide veut dire aucune."
 
-#: ../src/changepass.c:151 ../src/printsecret.c:785 ../src/secretdel.c:117
-#: ../src/totoken.c:262
+#: ../src/changepass.c:151 ../src/printsecret.c:787 ../src/secretdel.c:117
+#: ../src/totoken.c:264
 #, c-format
 msgid "Error: No secret for '%s' here."
 msgstr "Error: Aucun secret pour « %s » ici."
@@ -726,8 +726,9 @@ msgid "Error: '%s' wants a code."
 msgstr "Error: « %s » attend un code."
 
 #: ../src/changetokencode.c:95 ../src/changetokencode.c:105
-#: ../src/changetokenmeta.c:191 ../src/genkey.c:159 ../src/printsecret.c:633
-#: ../src/totoken.c:188 ../src/totoken.c:203 ../src/tovcard.c:349
+#: ../src/changetokenmeta.c:191 ../src/genkey.c:159 ../src/printsecret.c:635
+#: ../src/scan.c:542 ../src/totoken.c:190 ../src/totoken.c:205
+#: ../src/tovcard.c:420
 #, c-format
 msgid "Error: '%s' wants a file."
 msgstr "Error: « %s » attend un fichier."
@@ -840,7 +841,7 @@ msgstr ""
 "  -V, --version                Afficher la version et quitter\n"
 
 #: ../src/changetokenmeta.c:126 ../src/changetokenmeta.c:257
-#: ../src/totoken.c:336
+#: ../src/totoken.c:338
 msgid "Error: No security token detected."
 msgstr "Error: Aucune clé de sécurité détectée."
 
@@ -925,12 +926,12 @@ msgstr "Pour en savoir plus : « %s %s --help »."
 msgid "Try '%s --help' for more information."
 msgstr "Pour en savoir plus : « %s --help »."
 
-#: ../src/common.c:287
+#: ../src/common.c:293
 #, c-format
 msgid "Info: Sending %s to %s…"
 msgstr "Info: Envoi de %s vers %s…"
 
-#: ../src/common.c:289
+#: ../src/common.c:295
 #, c-format
 msgid "Warning: %s would not take it."
 msgstr "Warning: %s a refusé de le prendre."
@@ -1010,7 +1011,7 @@ msgid ""
 "  -R, --revoke EMAIL          Revoke existing EMAIL, in every uid that names it\n"
 "                              (may be used more than once)\n"
 "      --revoke-all            Revoke every usable email uid but the newest\n"
-"  -A, --add EMAIL             Add EMAIL as a '<EMAIL>' uid, or sign every uid\n"
+"  -A, --add EMAIL             Add EMAIL as a 'LOCAL-PART <EMAIL>' uid, or sign every uid\n"
 "                              naming it again when it was revoked before\n"
 "        --set-primary EMAIL     Make EMAIL the certificate's primary address\n"
 "  -y, --yes                   Assume yes: skip the revocation confirmation\n"
@@ -1040,7 +1041,7 @@ msgstr ""
 "  -R, --revoke COURRIEL       Révoquer COURRIEL, dans chaque uid qui la nomme\n"
 "                              (peut servir plusieurs fois)\n"
 "      --revoke-all            Révoquer tous les uid d'adresse utilisables sauf le plus récent\n"
-"  -A, --add COURRIEL          Ajouter COURRIEL comme uid « <COURRIEL> », ou re-signer chaque\n"
+"  -A, --add COURRIEL          Ajouter COURRIEL comme uid « PARTIE-LOCALE <COURRIEL> », ou re-signer chaque\n"
 "                              uid qui la nomme si elle avait été révoquée\n"
 "        --set-primary COURRIEL  Faire de COURRIEL l'adresse principale du certificat\n"
 "  -y, --yes                   Répondre oui d'office : sauter la confirmation de révocation\n"
@@ -1126,8 +1127,8 @@ msgstr "Error: Aucun certificat %s modifiable ici."
 msgid "Notice: Adding '%s' into certificate %s…"
 msgstr "Notice: Ajout de « %s » dans le certificat %s…"
 
-#: ../src/email.c:475 ../src/genkey.c:358 ../src/genkey.c:363
-#: ../src/genkey.c:373 ../src/property.c:645 ../src/uidedit.c:141
+#: ../src/email.c:475 ../src/genkey.c:360 ../src/genkey.c:365
+#: ../src/genkey.c:375 ../src/property.c:645 ../src/uidedit.c:153
 #, c-format
 msgid "Error: gpg would not add '%s'."
 msgstr "Error: gpg a refusé d'ajouter « %s »."
@@ -1215,7 +1216,8 @@ msgstr "Error: « %s » attend un nom."
 msgid "Error: '%s' wants an identifier."
 msgstr "Error: « %s » attend un identifiant."
 
-#: ../src/genkey.c:152 ../src/printsecret.c:625 ../src/totoken.c:185
+#: ../src/genkey.c:152 ../src/printsecret.c:627 ../src/scan.c:536
+#: ../src/totoken.c:187
 #, c-format
 msgid "Error: '%s' wants a passphrase."
 msgstr "Error: « %s » attend une phrase de passe."
@@ -1230,7 +1232,7 @@ msgstr "Error: « %s » attend un nombre d'années."
 msgid "Error: Given parameter '%s' is not a valid number."
 msgstr "Error: Le paramètre donné « %s » n'est pas un nombre valide."
 
-#: ../src/genkey.c:187 ../src/totoken.c:195
+#: ../src/genkey.c:187 ../src/totoken.c:197
 #, c-format
 msgid "Error: '%s' wants a keyserver."
 msgstr "Error: « %s » attend un serveur de clés."
@@ -1285,21 +1287,21 @@ msgstr "Phrase secrète"
 msgid "Error: A passphrase is needed. Give --passphrase, or --passfrom to keep it off the process list."
 msgstr "Error: Une phrase secrète est nécessaire. Donnez --passphrase, ou --passfrom pour la tenir hors de la liste des processus."
 
-#: ../src/genkey.c:305
+#: ../src/genkey.c:307
 msgid "Error: gpg would not generate the key."
 msgstr "Error: gpg a refusé d'engendrer la clé."
 
-#: ../src/genkey.c:333
+#: ../src/genkey.c:335
 #, c-format
 msgid "Error: Freshly generated key not found by its eid UID (%s)."
 msgstr "Error: La clé fraîchement engendrée est introuvable par son uid d'identité (%s)."
 
-#: ../src/genkey.c:379
+#: ../src/genkey.c:381
 #, c-format
 msgid "Warning: Can't set the primary uid to %s."
 msgstr "Warning: Impossible de placer l'uid principal sur %s."
 
-#: ../src/genkey.c:383
+#: ../src/genkey.c:385
 msgid "Error: gpg would not add the authentication key."
 msgstr "Error: gpg a refusé d'ajouter la clé d'authentification."
 
@@ -1515,16 +1517,16 @@ msgstr ""
 "Un argument est exigé : demander un état civil de manière interactive\n"
 "regarde l'appelant.\n"
 
-#: ../src/genuid.c:172
+#: ../src/genuid.c:173
 msgid "Error: Which identifier?"
 msgstr "Error: Quel identifiant ?"
 
-#: ../src/genuid.c:195
+#: ../src/genuid.c:196
 #, c-format
 msgid "Error: No entity identifier in '%.50s'."
 msgstr "Error: Aucun identifiant d'entité dans « %.50s »."
 
-#: ../src/genuid.c:196
+#: ../src/genuid.c:197
 msgid "Notice: '--free-input' takes any string instead."
 msgstr "Notice: « --free-input » accepte n'importe quelle chaîne à la place."
 
@@ -1574,33 +1576,33 @@ msgstr ""
 "\n"
 "Il n'y a pas de « cert_check » : « list » répond ce qu'il répondait, pour moins cher.\n"
 
-#: ../src/get.c:293
+#: ../src/get.c:272
 msgid "Error: --recurse takes a number in 0..6."
 msgstr "Error: --recurse attend un nombre entre 0 et 6."
 
-#: ../src/get.c:298
+#: ../src/get.c:277
 msgid "Error: --import-from wants a file."
 msgstr "Error: --import-from attend un fichier."
 
-#: ../src/get.c:321
+#: ../src/get.c:300
 #, c-format
 msgid "Error: '%s' wants a number of one or more."
 msgstr "Error: « %s » attend un nombre supérieur ou égal à un."
 
-#: ../src/get.c:344
+#: ../src/get.c:323
 msgid "Error: What are you looking for? '*' for everything."
 msgstr "Error: Que cherchez-vous ? « * » pour tout."
 
-#: ../src/get.c:359
+#: ../src/get.c:338
 #, c-format
 msgid "Error: Nothing could be imported from '%s'."
 msgstr "Error: Rien n'a pu être importé depuis « %s »."
 
-#: ../src/get.c:394 ../src/tovcard.c:384
+#: ../src/get.c:374 ../src/tovcard.c:455
 msgid "Error: No certificate for what was asked."
 msgstr "Error: Aucun certificat pour ce qui a été demandé."
 
-#: ../src/get.c:402
+#: ../src/get.c:382
 #, c-format
 msgid "Error: %zu certificates matched, more than the %ld asked for."
 msgstr "Error: %zu certificats correspondent, plus que les %ld demandés."
@@ -1996,7 +1998,7 @@ msgstr "Error: Aucune adresse utilisable (non révoquée) dans le certificat %s.
 msgid "Notice: Picking %s, the address this certificate is written to."
 msgstr "Notice: Choix de %s, l'adresse à laquelle ce certificat est écrit."
 
-#: ../src/printcard.c:383 ../src/printsecret.c:756 ../src/scan.c:558
+#: ../src/printcard.c:383 ../src/printsecret.c:758 ../src/scan.c:629
 msgid "Error: Cannot make a working directory."
 msgstr "Error: Impossible de créer un répertoire de travail."
 
@@ -2095,9 +2097,11 @@ msgid ""
 "      only goes on paper cut, which is the equal case. It is refused with\n"
 "      the numbers rather than printed too dense to scan.\n"
 "\n"
-"The codes are QR version 6 (draft-foopgp-secret-sheets), two to an A4 page:\n"
-"cut each page in two, and keep the halves in different places. Versions 4\n"
-"and 5 are no longer written, and secret_scan still reads them.\n"
+"The codes are QR version 7 (draft-foopgp-secret-sheets-01), two to an A4\n"
+"page: cut each page in two, and keep the halves in different places. They\n"
+"carry the secret parts of the keys and the few fields that cannot be\n"
+"computed from them; secret_scan finds the certificate, or rebuilds it.\n"
+"Versions 4 to 6 are no longer written, and secret_scan still reads them.\n"
 "\n"
 "Photographs are left out of what is printed. A backup does not need your\n"
 "face, and paper is handled by whoever finds it.\n"
@@ -2129,208 +2133,215 @@ msgstr ""
 "       secret ne va sur papier que découpé, c'est-à-dire à valeurs égales.\n"
 "       C'est refusé avec les chiffres plutôt qu'imprimé trop dense.\n"
 "\n"
-"Les codes sont des QR codes de version 6 (draft-foopgp-secret-sheets), deux\n"
-"par page A4 : coupez chaque page en deux, et rangez les moitiés en des lieux\n"
-"différents. Les versions 4 et 5 ne sont plus écrites, et secret_scan les lit\n"
-"toujours.\n"
+"Les codes sont des QR codes de version 7 (draft-foopgp-secret-sheets-01),\n"
+"deux par page A4 : coupez chaque page en deux, et rangez les moitiés en des\n"
+"lieux différents. Ils portent les parties secrètes des clés et les quelques\n"
+"champs qu'on ne peut pas en recalculer ; secret_scan retrouve le certificat,\n"
+"ou le reconstruit. Les versions 4 à 6 ne sont plus écrites, et secret_scan\n"
+"les lit toujours.\n"
 "\n"
 "Les photographies sont laissées hors de ce qui est imprimé. Une sauvegarde n'a\n"
 "pas besoin de votre visage, et le papier est manipulé par qui le trouve.\n"
 
-#: ../src/printsecret.c:591
+#: ../src/printsecret.c:593
 msgid "none - produce the sheets and send nothing"
 msgstr "aucune — produire les feuilles et ne rien envoyer"
 
-#: ../src/printsecret.c:607
+#: ../src/printsecret.c:609
 msgid "Which printer? Its number: "
 msgstr "Quelle imprimante ? Son numéro : "
 
-#: ../src/printsecret.c:641
+#: ../src/printsecret.c:643
 #, c-format
 msgid "Error: '%s' wants a printer, empty for none."
 msgstr "Error: « %s » attend une imprimante, vide pour aucune."
 
-#: ../src/printsecret.c:656 ../src/scan.c:480
+#: ../src/printsecret.c:658 ../src/scan.c:511
 #, c-format
 msgid "Error: Nonexistent or unattainable directory (%s)."
 msgstr "Error: Répertoire inexistant ou inaccessible (%s)."
 
-#: ../src/printsecret.c:662 ../src/printsecret.c:668
+#: ../src/printsecret.c:664 ../src/printsecret.c:670
 #, c-format
 msgid "Error: '%s' wants a number."
 msgstr "Error: « %s » attend un nombre."
 
-#: ../src/printsecret.c:693 ../src/totoken.c:235
+#: ../src/printsecret.c:695 ../src/totoken.c:237
 msgid "Which secret key? Its number: "
 msgstr "Quelle clé secrète ? Son numéro : "
 
-#: ../src/printsecret.c:695
+#: ../src/printsecret.c:697
 msgid "Error: Which secret key should be printed?"
 msgstr "Error: Quelle clé secrète doit être imprimée ?"
 
-#: ../src/printsecret.c:704
+#: ../src/printsecret.c:706
 msgid "Passphrase of the secret key (empty if none): "
 msgstr "Phrase de passe de la clé secrète (vide s'il n'y en a pas) : "
 
-#: ../src/printsecret.c:706
+#: ../src/printsecret.c:708
 msgid "Error: The passphrase is needed to export the secret parts."
 msgstr "Error: La phrase de passe est nécessaire pour exporter les parties secrètes."
 
-#: ../src/printsecret.c:707
+#: ../src/printsecret.c:709
 msgid "Give --passphrase, or --passfrom to keep it off the process list."
 msgstr "Donnez --passphrase, ou --passfrom pour la tenir hors de la liste des processus."
 
-#: ../src/printsecret.c:714
+#: ../src/printsecret.c:716
 msgid "Error: Where should this be printed? Name a printer, or pass"
 msgstr "Error: Où cela doit-il s'imprimer ? Nommez une imprimante, ou passez"
 
-#: ../src/printsecret.c:715
+#: ../src/printsecret.c:717
 msgid "--printer '' to produce the sheets and send nothing."
 msgstr "--printer '' pour produire les feuilles sans rien envoyer."
 
-#: ../src/printsecret.c:721
+#: ../src/printsecret.c:723
 #, c-format
 msgid "Error: Splits number (%d) can't be lower than 3."
 msgstr "Error: Le nombre de fragments (%d) ne peut pas être inférieur à 3."
 
-#: ../src/printsecret.c:728
+#: ../src/printsecret.c:730
 #, c-format
 msgid "Error: Splits number (%d) can't be higher than %d: the QR header spells it as one hexadecimal digit."
 msgstr "Error: Le nombre de fragments (%d) ne peut dépasser %d : l'en-tête du QR l'écrit sur un seul chiffre hexadécimal."
 
-#: ../src/printsecret.c:735
+#: ../src/printsecret.c:737
 #, c-format
 msgid "Error: Threshold number (%d) can't be lower than 2."
 msgstr "Error: Le seuil (%d) ne peut pas être inférieur à 2."
 
-#: ../src/printsecret.c:739
+#: ../src/printsecret.c:741
 #, c-format
 msgid "Warning: Threshold can't be greater than the number of splits, reducing threshold to %d."
 msgstr "Warning: Le seuil ne peut pas dépasser le nombre de fragments ; seuil ramené à %d."
 
-#: ../src/printsecret.c:761 ../src/scan.c:563
+#: ../src/printsecret.c:763 ../src/scan.c:638
 msgid "Error: Working directory is unclean (it holds SECRET*)."
 msgstr "Error: Le répertoire de travail n'est pas propre (il contient SECRET*)."
 
-#: ../src/printsecret.c:762
+#: ../src/printsecret.c:764
 #, c-format
 msgid "Suggestion: shred --remove '%s'/* && rmdir '%s'"
 msgstr "Suggestion: shred --remove « %s »/* && rmdir « %s »"
 
-#: ../src/printsecret.c:799
+#: ../src/printsecret.c:801
 msgid "Error: gpg would not export the secret key — right passphrase?"
 msgstr "Error: gpg a refusé d'exporter la clé secrète — la bonne phrase de passe ?"
 
-#: ../src/printsecret.c:815
+#: ../src/printsecret.c:817
 #, c-format
 msgid "Error: %s carries no uid worth printing."
 msgstr "Error: %s ne porte aucun uid qui vaille d'être imprimé."
 
-#: ../src/printsecret.c:819
+#: ../src/printsecret.c:821
 msgid "Error: Cannot trim the export down to its three uids."
 msgstr "Error: Impossible de réduire l'export à ses trois uids."
 
-#: ../src/printsecret.c:822
+#: ../src/printsecret.c:824
 #, c-format
 msgid "Notice: Printing %zu uid(s) of %zu — the rest comes back from a keyring."
 msgstr "Notice: %zu uid imprimé(s) sur %zu — le reste se retrouve dans un trousseau."
 
-#: ../src/printsecret.c:846
+#: ../src/printsecret.c:848
+#, c-format
+msgid "Error: The seed record of %s could not be written."
+msgstr "Error: Le relevé de graines de %s n'a pas pu être écrit."
+
+#: ../src/printsecret.c:862
 msgid "Error: The export could not be measured."
 msgstr "Error: La taille de l'export n'a pas pu être lue."
 
-#: ../src/printsecret.c:857
+#: ../src/printsecret.c:873
 #, c-format
 msgid "Error: One sheet would carry %zu bytes of the secret, and %d is what one can still be read back from."
 msgstr "Error: Une feuille porterait %zu octets du secret, et %d est ce qu'on arrive encore à relire."
 
-#: ../src/printsecret.c:860
+#: ../src/printsecret.c:876
 msgid "Notice: Every share of a shared secret is the size of the secret, so more shares make none of them smaller. Cutting does, and a cut is asked for by making --threshold equal to --split."
 msgstr "Notice: Chaque part d'un secret partagé fait la taille du secret : en faire plus n'en rendra aucune plus petite. Le découpage, si — et il se demande en rendant --threshold égal à --split."
 
-#: ../src/printsecret.c:864
+#: ../src/printsecret.c:880
 #, c-format
 msgid "Notice: Even %d pieces would not be enough, and %d is as many as a fragment's header can number."
 msgstr "Notice: Même %d morceaux ne suffiraient pas, et %d est tout ce que l'en-tête d'un fragment sait numéroter."
 
-#: ../src/printsecret.c:867
+#: ../src/printsecret.c:883
 #, c-format
 msgid "Suggestion: --threshold %d, or --split %d. Every sheet is then needed."
 msgstr "Suggestion: --threshold %d, ou --split %d. Toutes les feuilles sont alors nécessaires."
 
-#: ../src/printsecret.c:870
+#: ../src/printsecret.c:886
 #, c-format
 msgid "Suggestion: --threshold %d. Every sheet is then needed."
 msgstr "Suggestion: --threshold %d. Toutes les feuilles sont alors nécessaires."
 
-#: ../src/printsecret.c:873
+#: ../src/printsecret.c:889
 #, c-format
 msgid "Suggestion: --split %d --threshold %d. Every sheet is then needed."
 msgstr "Suggestion: --split %d --threshold %d. Toutes les feuilles sont alors nécessaires."
 
-#: ../src/printsecret.c:887
+#: ../src/printsecret.c:903
 #, c-format
 msgid "Error: The export could not be cut in %d."
 msgstr "Error: L'export n'a pas pu être coupé en %d."
 
-#: ../src/printsecret.c:901
+#: ../src/printsecret.c:917
 msgid "Error: gfsplit would not share the secret out."
 msgstr "Error: gfsplit a refusé de partager le secret."
 
-#: ../src/printsecret.c:915
+#: ../src/printsecret.c:931
 #, c-format
 msgid "Error: %s could not be encoded."
 msgstr "Error: %s n'a pas pu être encodé."
 
-#: ../src/printsecret.c:933
+#: ../src/printsecret.c:949
 #, c-format
 msgid "Notice: Printing the secret split into %d fragments on %s…"
 msgstr "Notice: Impression du secret en %d fragments sur %s…"
 
-#: ../src/printsecret.c:936
+#: ../src/printsecret.c:952
 #, c-format
 msgid "Notice: Producing %d fragments in %s, sending nothing."
 msgstr "Notice: Production de %d fragments dans %s, sans rien envoyer."
 
-#: ../src/printsecret.c:954
+#: ../src/printsecret.c:970
 msgid "Error: No fragment was produced."
 msgstr "Error: Aucun fragment n'a été produit."
 
-#: ../src/printsecret.c:960 ../src/trustdb.c:620
+#: ../src/printsecret.c:976 ../src/trustdb.c:620
 msgid "Error: Out of memory."
 msgstr "Error: Plus de mémoire."
 
-#: ../src/printsecret.c:971
+#: ../src/printsecret.c:987
 #, c-format
 msgid "Error: %zu fragments in %s, and a QR header can only number %d."
 msgstr "Error: %zu fragments dans %s, et un en-tête de QR ne sait en numéroter que %d."
 
-#: ../src/printsecret.c:1007
+#: ../src/printsecret.c:1023
 #, c-format
 msgid "Error: Cannot read the fragment %s."
 msgstr "Error: Impossible de lire le fragment %s."
 
-#: ../src/printsecret.c:1021
+#: ../src/printsecret.c:1039
 #, c-format
 msgid "Error: qrencode would not draw fragment %zu."
 msgstr "Error: qrencode a refusé de dessiner le fragment %zu."
 
-#: ../src/printsecret.c:1043
+#: ../src/printsecret.c:1061
 #, c-format
 msgid "Error: Fragment %zu could not be laid out."
 msgstr "Error: Le fragment %zu n'a pas pu être composé."
 
-#: ../src/printsecret.c:1050
+#: ../src/printsecret.c:1068
 #, c-format
 msgid "Error: lpr would not print fragment %zu."
 msgstr "Error: lpr a refusé d'imprimer le fragment %zu."
 
-#: ../src/printsecret.c:1069
+#: ../src/printsecret.c:1087
 #, c-format
 msgid "Notice: The working copies are removed. Shred %s if anything is left."
 msgstr "Notice: Les copies de travail sont supprimées. Broyez %s s'il en reste quelque chose."
 
-#: ../src/printsecret.c:1075
+#: ../src/printsecret.c:1093
 #, c-format
 msgid "Notice: The fragments are in %s. Shred them once they are on paper: find '%s' -type f -exec shred --remove {} +"
 msgstr "Notice: Les fragments sont dans %s. Détruisez-les une fois sur papier : find « %s » -type f -exec shred --remove {} +"
@@ -2580,7 +2591,7 @@ msgstr "Notice: Publier demande des empreintes, ainsi une recherche ne devient j
 msgid "Error: Nothing was written to '%s'."
 msgstr "Error: Rien n'a été écrit dans « %s »."
 
-#: ../src/push.c:124 ../src/tovcard.c:551
+#: ../src/push.c:124 ../src/tovcard.c:647
 #, c-format
 msgid "Notice: Written into '%s'."
 msgstr "Notice: Écrit dans « %s »."
@@ -2589,7 +2600,7 @@ msgstr "Notice: Écrit dans « %s »."
 msgid "Notice: No keyserver asked for; nothing sent."
 msgstr "Notice: Aucun serveur de clés demandé ; rien n'a été envoyé."
 
-#: ../src/scan.c:42
+#: ../src/scan.c:46
 #, c-format
 msgid ""
 "Usage: %s secret_scan [OPTIONS]... IMAGES...\n"
@@ -2598,8 +2609,12 @@ msgid ""
 "Output PGP certification key fingerprint.\n"
 "Images may be PNG, JPEG, or PDF.\n"
 "\n"
-"QR code versions 4, 5 and 6: 6 is what secret_print writes, 4 and 5 what\n"
-"it wrote before. Versions 1 to 3 were experimental and never released;\n"
+"QR code versions 4 to 7: 7 is what secret_print writes, 4 to 6 what it\n"
+"wrote before. A version 7 set carries the secrets without the certificate,\n"
+"which is taken from the keyring, then asked of the keyserver the sheets\n"
+"name, the address's Web Key Directory and the keyservers; with none found,\n"
+"it is rebuilt from the sheets, and the passphrase of a protected key is\n"
+"then needed. Versions 1 to 3 were experimental and never released;\n"
 "'bl-pgpkey scan' still reads them. A key that arrives protected stays\n"
 "protected: taking the passphrase off is the business of whoever moves it\n"
 "onto a card.\n"
@@ -2609,13 +2624,29 @@ msgid ""
 "      --cameras                 List the cameras this machine has, and read nothing\n"
 "      --camera-size WIDTHxHEIGHT  Ask the camera for that frame instead of 640x480\n"
 "  -W, --workdir DIRECTORY       Use given working directory instead of a temporary directory (don't forget to shred its content)\n"
+"  -p, --passphrase PASSPHRASE   Passphrase of a protected key, to rebuild its certificate (version 7)\n"
+"  -P, --passfrom FILE           Get passphrase from first line of FILE (eg: fifo, tmpfs, /dev/stdin ...)\n"
+"  -K, --keyservers LIST         Keyservers to ask for the certificate (version 7) - Default: %s\n"
+"      --offline                 Ask nobody: the keyring, or the sheets alone (version 7)\n"
+"      --batch                   Never ask anything\n"
 "  -h, --help                    Print this help and exit\n"
 "  -V, --version                 Print the version and exit\n"
+"\n"
+"With --workdir, a version 7 set whose protected key needs rebuilding is\n"
+"not asked about: the fragments put together stay in the directory, and\n"
+"the action ends with 41. Run it again with the same --workdir, no IMAGES\n"
+"and --passfrom or --passphrase to go on from there.\n"
 "\n"
 "Without --camera, fragments missing are named rather than worked around:\n"
 "the action reads what it is given and stops. With it, it waits in front\n"
 "of the camera until it has enough, or until three codes in a row say\n"
 "nothing.\n"
+"\n"
+"Return value:\n"
+"-   0 No error\n"
+"-   2 Input/Usage error\n"
+"- %d The passphrase given does not open the keys (version 7, --workdir)\n"
+"- %d The keys are protected and no passphrase was given (version 7, --workdir)\n"
 msgstr ""
 "Usage: %s secret_scan [OPTIONS]... IMAGES...\n"
 "\n"
@@ -2623,200 +2654,246 @@ msgstr ""
 "Affiche l'empreinte de la clé de certification PGP.\n"
 "Les images peuvent être PNG, JPEG ou PDF.\n"
 "\n"
-"QR codes de versions 4, 5 et 6 : secret_print écrit la 6, et écrivait la 4\n"
-"et la 5 auparavant. Les versions 1 à 3 étaient expérimentales et n'ont\n"
-"jamais été publiées ; « bl-pgpkey scan » les lit encore. Une clé qui arrive\n"
-"protégée reste protégée : ôter la phrase secrète regarde celui qui la\n"
-"déplace sur une carte.\n"
+"QR codes de versions 4 à 7 : secret_print écrit la 7, et écrivait la 4 à\n"
+"la 6 auparavant. Un jeu de version 7 porte les secrets sans le certificat,\n"
+"qui est pris dans le trousseau, puis demandé au serveur de clés que nomment\n"
+"les feuilles, au Web Key Directory de l'adresse courriel et aux serveurs de\n"
+"clés ; s'il n'est nulle part, il est reconstruit depuis les feuilles, et la\n"
+"phrase secrète d'une clé protégée est alors nécessaire. Les versions 1 à 3\n"
+"étaient expérimentales et n'ont jamais été publiées ; « bl-pgpkey scan » les\n"
+"lit encore. Une clé qui arrive protégée reste protégée : ôter la phrase\n"
+"secrète regarde celui qui la déplace sur une carte.\n"
 "\n"
 "OPTIONS:\n"
 "  -c, --camera [PÉRIPHV4L]      Lire les fragments sur une caméra (/dev/v4l/by-id/…)\n"
 "      --cameras                 Lister les caméras de cette machine, et ne rien lire\n"
 "      --camera-size LARGxHAUT   Demander cette trame à la caméra au lieu de 640x480\n"
 "  -W, --workdir RÉPERTOIRE      Répertoire de travail au lieu d'un temporaire (à détruire ensuite)\n"
+"  -p, --passphrase PHRASE       Phrase secrète d'une clé protégée, pour reconstruire son certificat (version 7)\n"
+"  -P, --passfrom FICHIER        Lire la phrase en tête de FICHIER (fifo, tmpfs, /dev/stdin …)\n"
+"  -K, --keyservers LISTE        Serveurs de clés à qui demander le certificat (version 7) - Par défaut : %s\n"
+"      --offline                 Ne rien demander à personne : le trousseau, ou les feuilles seules (version 7)\n"
+"      --batch                   Ne jamais rien demander\n"
 "  -h, --help                    Afficher cette aide et quitter\n"
 "  -V, --version                 Afficher la version et quitter\n"
+"\n"
+"Avec --workdir, un jeu de version 7 dont la clé protégée doit être\n"
+"reconstruite ne fait rien demander : les fragments assemblés restent dans le\n"
+"répertoire, et l'action se termine par 41. Relancez-la avec le même\n"
+"--workdir, sans IMAGES, et avec --passfrom ou --passphrase pour repartir de là.\n"
 "\n"
 "Sans --camera, les fragments manquants sont nommés plutôt que contournés :\n"
 "l'action lit ce qu'on lui donne et s'arrête. Avec, elle attend devant la\n"
 "caméra jusqu'à en avoir assez, ou jusqu'à trois codes de suite qui ne disent\n"
 "rien.\n"
+"\n"
+"Valeur de retour :\n"
+"-   0 Aucune erreur\n"
+"-   2 Erreur d'entrée ou d'usage\n"
+"- %d La phrase secrète donnée n'ouvre pas les clés (version 7, --workdir)\n"
+"- %d Les clés sont protégées et aucune phrase secrète n'a été donnée (version 7, --workdir)\n"
 
-#: ../src/scan.c:140
+#: ../src/scan.c:164
 msgid "Crit: A QR code starts like a fragment, but its head is damaged."
 msgstr "Crit: Un QR code commence comme un fragment, mais son en-tête est abîmé."
 
-#: ../src/scan.c:148
+#: ../src/scan.c:172
 #, c-format
 msgid "Crit: QR codes don't share the same version (%d != %d)."
 msgstr "Crit: Les QR codes ne partagent pas la même version (%d != %d)."
 
-#: ../src/scan.c:153
+#: ../src/scan.c:177
 #, c-format
 msgid "Crit: QR codes don't share the same division (%d != %d)."
 msgstr "Crit: Les QR codes ne partagent pas le même découpage (%d != %d)."
 
-#: ../src/scan.c:162
+#: ../src/scan.c:186
 msgid "Crit: Some QR codes are pieces of a cut secret, others shares of a shared one."
 msgstr "Crit: Certains QR codes sont des morceaux d'un secret découpé, d'autres des parts d'un secret partagé."
 
-#: ../src/scan.c:168
+#: ../src/scan.c:192
 #, c-format
 msgid "Crit: Fragment number %d is out of range."
 msgstr "Crit: Le numéro de fragment %d est hors plage."
 
-#: ../src/scan.c:256
+#: ../src/scan.c:280
 msgid "Error: No camera on this machine."
 msgstr "Error: Aucune caméra sur cette machine."
 
-#: ../src/scan.c:260
+#: ../src/scan.c:284
 #, c-format
 msgid "Info: Reading from %s (%s)."
 msgstr "Info: Lecture depuis %s (%s)."
 
-#: ../src/scan.c:266
+#: ../src/scan.c:290
 #, c-format
 msgid "Notice: %zu. %s (%s)"
 msgstr "Notice: %zu. %s (%s)"
 
-#: ../src/scan.c:268
+#: ../src/scan.c:292
 #, c-format
 msgid "Error: %zu cameras here. Name one: --camera DEVICE."
 msgstr "Error: %zu caméras ici. Nommez-en une : --camera PÉRIPHÉRIQUE."
 
-#: ../src/scan.c:272
+#: ../src/scan.c:296
 msgid "Which camera? "
 msgstr "Quelle caméra ? "
 
-#: ../src/scan.c:277
+#: ../src/scan.c:301
 #, c-format
 msgid "Error: '%s' is not one of the %zu."
 msgstr "Error: « %s » n'est pas l'un des %zu."
 
-#: ../src/scan.c:331
+#: ../src/scan.c:355
 #, c-format
 msgid "Info: %s, %s."
 msgstr "Info: %s, %s."
 
-#: ../src/scan.c:342
+#: ../src/scan.c:366
 #, c-format
 msgid "Info: %d of %d fragments — that is all of them."
 msgstr "Info: %d fragments sur %d — ils y sont tous."
 
-#: ../src/scan.c:352
+#: ../src/scan.c:376
 #, c-format
 msgid "Info: %zu of %d fragments; show the camera another (Ctrl-C to stop)."
 msgstr "Info: %zu fragments sur %d ; présentez-en un autre à la caméra (Ctrl-C pour arrêter)."
 
-#: ../src/scan.c:355
+#: ../src/scan.c:379
 msgid "Info: Show the camera a fragment (Ctrl-C to stop)."
 msgstr "Info: Présentez un fragment à la caméra (Ctrl-C pour arrêter)."
 
-#: ../src/scan.c:377
+#: ../src/scan.c:401
 msgid "Error: Three in a row that brought nothing new."
 msgstr "Error: Trois de suite qui n'ont rien apporté de neuf."
 
-#: ../src/scan.c:390
+#: ../src/scan.c:414
 msgid "Notice: That fragment is already in hand — another?"
 msgstr "Notice: Ce fragment est déjà en main — un autre ?"
 
-#: ../src/scan.c:392
+#: ../src/scan.c:416
 msgid "Notice: That is a QR code, but not a fragment of a secret — wrong sheet?"
 msgstr "Notice: C'est un QR code, mais pas un fragment de secret — mauvaise feuille ?"
 
-#: ../src/scan.c:395
+#: ../src/scan.c:419
 #, c-format
 msgid "Notice: Nothing read from '%s' — try again."
 msgstr "Notice: Rien n'a été lu depuis « %s » — réessayez."
 
-#: ../src/scan.c:492
+#: ../src/scan.c:523
 #, c-format
 msgid "Error: '%s' wants a size, as WIDTHxHEIGHT."
 msgstr "Error: « %s » attend une taille, en LARGEURxHAUTEUR."
 
-#: ../src/scan.c:497
+#: ../src/scan.c:528
 #, c-format
 msgid "Error: '%s' is not a size. Give it as WIDTHxHEIGHT."
 msgstr "Error: « %s » n'est pas une taille. Donnez-la en LARGEURxHAUTEUR."
 
-#: ../src/scan.c:517
+#: ../src/scan.c:557
+#, c-format
+msgid "Error: '%s' wants a list of keyservers."
+msgstr "Error: « %s » attend une liste de serveurs de clés."
+
+#: ../src/scan.c:579
 #, c-format
 msgid "Error: Too many images given. Maximum: %d."
 msgstr "Error: Trop d'images données. Maximum : %d."
 
-#: ../src/scan.c:546
+#: ../src/scan.c:617
 msgid "Error: Which images? Name some, or --camera to read them off one."
 msgstr "Error: Quelles images ? Nommez-en, ou --camera pour les lire sur une caméra."
 
-#: ../src/scan.c:564
+#: ../src/scan.c:639
 #, c-format
 msgid "Suggestion: find '%s' -type f -exec shred --remove {} +"
 msgstr "Suggestion: find « %s » -type f -exec shred --remove {} +"
 
-#: ../src/scan.c:589
+#: ../src/scan.c:664
 #, c-format
 msgid "Error: Can't convert pdf %s."
 msgstr "Error: Impossible de convertir le pdf %s."
 
-#: ../src/scan.c:604 ../src/scan.c:613
+#: ../src/scan.c:679 ../src/scan.c:688
 #, c-format
 msgid "Error: No QR code with expected data in '%s'."
 msgstr "Error: Aucun QR code portant les données attendues dans « %s »."
 
-#: ../src/scan.c:616
+#: ../src/scan.c:691
 #, c-format
 msgid "Info: QR code(s) with expected data read from '%s'."
 msgstr "Info: QR code(s) portant les données attendues lu(s) depuis « %s »."
 
-#: ../src/scan.c:627
+#: ../src/scan.c:702
 #, c-format
 msgid "Crit: Unsupported qrcode version (%d)."
 msgstr "Crit: Version de QR code non prise en charge (%d)."
 
-#: ../src/scan.c:628
-msgid "Only versions 4 to 6 are read here. Versions 1 to 3 were experimental, never released, and needed an extra passphrase that also protected the key."
-msgstr "Seules les versions 4 à 6 sont lues ici. Les versions 1 à 3 étaient expérimentales, jamais publiées, et demandaient une phrase de passe supplémentaire qui protégeait aussi la clé."
+#: ../src/scan.c:703
+msgid "Only versions 4 to 7 are read here. Versions 1 to 3 were experimental, never released, and needed an extra passphrase that also protected the key."
+msgstr "Seules les versions 4 à 7 sont lues ici. Les versions 1 à 3 étaient expérimentales, jamais publiées, et demandaient une phrase de passe supplémentaire qui protégeait aussi la clé."
 
-#: ../src/scan.c:631
+#: ../src/scan.c:706
 msgid "'bl-pgpkey scan' still reads them, should such a sheet turn up."
 msgstr "« bl-pgpkey scan » les lit encore, si une telle feuille refaisait surface."
 
-#: ../src/scan.c:646
+#: ../src/scan.c:721
 #, c-format
 msgid "Error: %zu fragment(s) of the %d needed; missing: %s."
 msgstr "Error: %zu fragment(s) sur les %d nécessaires ; manquants : %s."
 
-#: ../src/scan.c:668 ../src/scan.c:680 ../src/scan.c:686
+#: ../src/scan.c:740 ../src/scan.c:752 ../src/scan.c:758 ../src/scan.c:797
 msgid "Error: The fragments would not decode."
 msgstr "Error: Les fragments n'ont pas pu être décodés."
 
-#: ../src/scan.c:704
+#: ../src/scan.c:776
 #, c-format
 msgid "Error: Fragment %zu would not decode."
 msgstr "Error: Le fragment %zu n'a pas pu être décodé."
 
-#: ../src/scan.c:712
+#: ../src/scan.c:784
 msgid "Error: gfcombine would not put the fragments back together."
 msgstr "Error: gfcombine a refusé de recomposer les fragments."
 
-#: ../src/scan.c:724
+#: ../src/scan.c:809
+msgid "Error: The passphrase given does not open the keys on the sheets."
+msgstr "Error: La phrase secrète donnée n'ouvre pas les clés des feuilles."
+
+#: ../src/scan.c:812
+msgid "Notice: The keys on the sheets are protected: their passphrase is needed."
+msgstr "Notice: Les clés des feuilles sont protégées : leur phrase secrète est nécessaire."
+
+#: ../src/scan.c:816
+msgid "Passphrase of the key on the sheets: "
+msgstr "Phrase secrète de la clé des feuilles : "
+
+#: ../src/scan.c:824
+msgid "Error: The keys on the sheets are protected, and no passphrase given opens them."
+msgstr "Error: Les clés des feuilles sont protégées, et aucune phrase secrète donnée ne les ouvre."
+
+#: ../src/scan.c:831
+#, c-format
+msgid "Notice: Certificate from %s."
+msgstr "Notice: Certificat — source : %s."
+
+#: ../src/scan.c:841
 msgid "Error: gpg would not import what came back."
 msgstr "Error: gpg a refusé d'importer ce qui est revenu."
 
-#: ../src/scan.c:725
+#: ../src/scan.c:842
 msgid "Fragments from two different printings, most likely."
 msgstr "Des fragments issus de deux impressions différentes, très probablement."
 
-#: ../src/scan.c:748
+#: ../src/scan.c:865
 #, c-format
 msgid "Notice: Secret key put back together: %.40s."
 msgstr "Notice: Clé secrète reconstituée : %.40s."
 
-#: ../src/scan.c:757
+#: ../src/scan.c:874
 msgid "Notice: Secret key put back together, and imported."
 msgstr "Notice: Clé secrète reconstituée, et importée."
 
-#: ../src/scan.c:769
+#: ../src/scan.c:886
 #, c-format
 msgid "Notice: %s still holds the pieces. Shred it: find '%s' -type f -exec shred --remove {} +"
 msgstr "Notice: %s contient encore les morceaux. Détruisez-les : find « %s » -type f -exec shred --remove {} +"
@@ -2928,6 +3005,58 @@ msgstr ""
 #: ../src/secretlist.c:87
 msgid "Notice: No secret key is held on this machine."
 msgstr "Notice: Aucune clé secrète n'est détenue sur cette machine."
+
+#: ../src/seed.c:492
+msgid "Error: A secret key protected with AEAD cannot go on a version 7 sheet."
+msgstr "Error: Une clé secrète protégée par AEAD ne peut pas aller sur une feuille de version 7."
+
+#: ../src/seed.c:498
+msgid "Error: The primary secret key is not here (on a card?)."
+msgstr "Error: La clé secrète principale n'est pas ici (sur une carte ?)."
+
+#: ../src/seed.c:646
+msgid "Error: The certificate found lacks a key of the sheets."
+msgstr "Error: Il manque au certificat trouvé une clé des feuilles."
+
+#: ../src/seed.c:1064
+#, c-format
+msgid "Error: Key %zu of the sheets is of a kind this cannot rebuild without its certificate."
+msgstr "Error: La clé %zu des feuilles est d'un type que ceci ne sait pas reconstruire sans son certificat."
+
+#: ../src/seed.c:1077
+msgid "Error: The key rebuilt is not the one the sheets name: fragments of two printings, or a damaged sheet."
+msgstr "Error: La clé reconstruite n'est pas celle que nomment les feuilles : fragments de deux impressions, ou feuille abîmée."
+
+#: ../src/seed.c:1085
+#, c-format
+msgid "Error: Subkey %zu rebuilt is not the one the sheets name."
+msgstr "Error: La sous-clé %zu reconstruite n'est pas celle que nomment les feuilles."
+
+#: ../src/seed.c:1235
+msgid "Error: What the fragments rebuild is no seed record: fragments of two printings, most likely."
+msgstr "Error: Ce que les fragments reconstituent n'est pas un relevé de graines : sans doute des fragments de deux impressions."
+
+#: ../src/seed.c:1248
+msgid "the keyring"
+msgstr "le trousseau"
+
+#: ../src/seed.c:1265
+#, c-format
+msgid "Notice: Asking %s for the certificate…"
+msgstr "Notice: Demande du certificat à %s…"
+
+#: ../src/seed.c:1282
+#, c-format
+msgid "Notice: Asking the Web Key Directory of %s…"
+msgstr "Notice: Interrogation du Web Key Directory de %s…"
+
+#: ../src/seed.c:1293
+msgid "Error: A secret key of the sheets does not match its public key."
+msgstr "Error: Une clé secrète des feuilles ne correspond pas à sa clé publique."
+
+#: ../src/seed.c:1305
+msgid "the sheets alone"
+msgstr "les feuilles seules"
 
 #: ../src/sigs.c:112
 #, c-format
@@ -3535,6 +3664,11 @@ msgid ""
 "  -h, --help                  Print this help and exit\n"
 "  -V, --version               Print the version and exit\n"
 "\n"
+"token_pubkey_algos lists the public key algorithms the card accepts, as gpg\n"
+"names them (rsa2048, nistp384, ed25519, cv25519...), or '?' when the card\n"
+"does not say (OpenPGP card < 3.4). A PGP ID key goes on a card listing\n"
+"nistp384, or both ed25519 and cv25519.\n"
+"\n"
 "Return value:\n"
 "-   0 if no error and security token is correctly configured for PGP ID.\n"
 "- 100 + number of missing PGP ID data fields.\n"
@@ -3555,44 +3689,54 @@ msgstr ""
 "  -h, --help                  Afficher cette aide et quitter\n"
 "  -V, --version               Afficher la version et quitter\n"
 "\n"
+"token_pubkey_algos liste les algorithmes à clé publique que la carte accepte,\n"
+"nommés comme gpg les nomme (rsa2048, nistp384, ed25519, cv25519…), ou « ? »\n"
+"quand la carte ne le dit pas (carte OpenPGP < 3.4). Une clé PGP ID va sur une\n"
+"carte qui liste nistp384, ou à la fois ed25519 et cv25519.\n"
+"\n"
 "Valeur de retour :\n"
 "-   0 si aucune erreur et si la clé de sécurité est correctement configurée pour PGP ID.\n"
 "- 100 + le nombre de champs PGP ID manquants.\n"
 "- donc 107 si toutes les données exigées manquent (la carte OpenPGP est sans doute vide).\n"
 "- une autre valeur non nulle sur les autres erreurs.\n"
 
-#: ../src/tokencheck.c:269
+#: ../src/tokencheck.c:274
 msgid "Error: No security key answered."
 msgstr "Error: Aucune clé de sécurité n'a répondu."
 
-#: ../src/tokencheck.c:290
+#: ../src/tokencheck.c:295
 #, c-format
 msgid "Notice: Fetching the certificate from %s…"
 msgstr "Notice: Récupération du certificat depuis %s…"
 
-#: ../src/tokencheck.c:363
+#: ../src/tokencheck.c:368
 #, c-format
 msgid "Notice: The key names %u addresses; keeping the first."
 msgstr "Notice: La clé nomme %u adresses ; la première est retenue."
 
-#: ../src/tokencheck.c:365
+#: ../src/tokencheck.c:370
 #, c-format
 msgid "Error: The key names %u identifiers, which cannot both be its."
 msgstr "Error: La clé nomme %u identifiants, qui ne peuvent pas être tous les siens."
 
-#: ../src/tokencheck.c:386
+#: ../src/tokencheck.c:394
 msgid "Warning: No certification key known. Share or fetch the certificate."
 msgstr "Warning: Aucune clé de certification connue. Partagez ou récupérez le certificat."
 
-#: ../src/tokencheck.c:411
+#: ../src/tokencheck.c:419
 #, c-format
 msgid "Notice: Not a PGP ID key yet, missing: '%s'."
 msgstr "Notice: Pas encore une clé PGP ID, il manque : « %s »."
 
-#: ../src/tokencheck.c:418
+#: ../src/tokencheck.c:428
 #, c-format
-msgid "Info: A PGP ID key, certified by %s, carrying %s."
-msgstr "Info: Une clé PGP ID, certifiée par %s, portant %s."
+msgid "Info: A PGP ID key: certificate %s, identifier %s."
+msgstr "Info: Une clé PGP ID : certificat %s, identifiant %s."
+
+#: ../src/tokencheck.c:431
+#, c-format
+msgid "Info: A PGP ID key, identifier %s; its certificate is not here."
+msgstr "Info: Une clé PGP ID, identifiant %s ; son certificat n'est pas ici."
 
 #: ../src/tokendel.c:31
 #, c-format
@@ -3693,7 +3837,7 @@ msgstr ""
 msgid "Notice: This system knows no security key."
 msgstr "Notice: Ce système ne connaît aucune clé de sécurité."
 
-#: ../src/totoken.c:41
+#: ../src/totoken.c:42
 #, c-format
 msgid ""
 "Usage: %s secret_totoken [OPTIONS]... KEY_ID|FPR\n"
@@ -3724,6 +3868,7 @@ msgid ""
 "-   2 Input/Usage error\n"
 "- %d The passphrase given does not open the secret key\n"
 "- %d The key is protected and no passphrase was given\n"
+"- %d The security token does not accept the key's curve; it was left as it was\n"
 msgstr ""
 "Usage: %s secret_totoken [OPTIONS]... KEYID|EMPREINTE\n"
 "\n"
@@ -3753,140 +3898,151 @@ msgstr ""
 "-   2 Erreur d'entrée ou d'usage\n"
 "- %d La phrase secrète donnée n'ouvre pas la clé secrète\n"
 "- %d La clé est protégée et aucune phrase secrète n'a été donnée\n"
+"- %d La clé de sécurité n'accepte pas la courbe de la clé ; elle a été laissée telle quelle\n"
 
-#: ../src/totoken.c:192
+#: ../src/totoken.c:194
 #, c-format
 msgid "Error: '%s' wants a URL."
 msgstr "Error: « %s » attend une URL."
 
-#: ../src/totoken.c:198
+#: ../src/totoken.c:200
 #, c-format
 msgid "Error: '%s' wants a language."
 msgstr "Error: « %s » attend une langue."
 
-#: ../src/totoken.c:210
+#: ../src/totoken.c:212
 #, c-format
 msgid "Warning: Deprecated option %s."
 msgstr "Warning: Option obsolète %s."
 
-#: ../src/totoken.c:229
+#: ../src/totoken.c:231
 msgid "Warning: Only 2 lower case ASCII letters can define a preferred language; leaving it out."
 msgstr "Warning: Seules 2 lettres ASCII minuscules définissent une langue préférée ; elle est laissée de côté."
 
-#: ../src/totoken.c:237
+#: ../src/totoken.c:239
 msgid "Error: Which secret key should move onto the card?"
 msgstr "Error: Quelle clé secrète doit passer sur la carte ?"
 
-#: ../src/totoken.c:285
+#: ../src/totoken.c:287
 #, c-format
 msgid "Error: Cannot write the certificate to %s."
 msgstr "Error: Impossible d'écrire le certificat dans %s."
 
-#: ../src/totoken.c:314
+#: ../src/totoken.c:316
 #, c-format
 msgid "Error: No email for PGP key '%s'."
 msgstr "Error: Aucune adresse pour la clé PGP « %s »."
 
-#: ../src/totoken.c:346
+#: ../src/totoken.c:348
 #, c-format
 msgid "Notice: Detected OpenPGP security token: %s — holder: %s %s."
 msgstr "Notice: Clé de sécurité OpenPGP détectée : %s — porteur : %s %s."
 
-#: ../src/totoken.c:349
+#: ../src/totoken.c:351
 #, c-format
 msgid "Notice: Detected OpenPGP security token: %s."
 msgstr "Notice: Clé de sécurité OpenPGP détectée : %s."
 
-#: ../src/totoken.c:361
+#: ../src/totoken.c:389
+#, c-format
+msgid "Error: %s is not a PGP ID key on Ed25519 or NIST P-384 (%s)."
+msgstr "Error: %s n'est pas une clé PGP ID sur Ed25519 ou NIST P-384 (%s)."
+
+#: ../src/totoken.c:400
+#, c-format
+msgid "Error: Card %s does not accept %s keys (it accepts: %s). Nothing was done."
+msgstr "Error: La carte %s n'accepte pas les clés %s (elle accepte : %s). Rien n'a été fait."
+
+#: ../src/totoken.c:407
 #, c-format
 msgid "Warning: Card %s is not empty: it already carries keys or a"
 msgstr "Warning: La carte %s n'est pas vide : elle porte déjà des clés ou un"
 
-#: ../src/totoken.c:362
+#: ../src/totoken.c:408
 msgid "holder. This wipes all of it, and takes the secret parts of"
 msgstr "porteur. Ceci efface tout, et retire les parties secrètes de"
 
-#: ../src/totoken.c:363
+#: ../src/totoken.c:409
 #, c-format
 msgid "%s off this machine. Neither can be undone."
 msgstr "%s de cette machine. Ni l'un ni l'autre ne se défait."
 
-#: ../src/totoken.c:365
+#: ../src/totoken.c:411
 msgid "Error: --batch was given, so nothing is asked. Add --force."
 msgstr "Error: --batch a été donné, donc rien n'est demandé. Ajoutez --force."
 
-#: ../src/totoken.c:369
+#: ../src/totoken.c:415
 msgid "Type yes to wipe it: "
 msgstr "Tapez yes pour l'effacer : "
 
-#: ../src/totoken.c:391
+#: ../src/totoken.c:437
 msgid "Passphrase protecting the secret key: "
 msgstr "Phrase de passe qui protège la clé secrète : "
 
-#: ../src/totoken.c:393
+#: ../src/totoken.c:439
 msgid "Error: The key is protected by a passphrase, which has to come off before it can move to a card."
 msgstr "Error: La clé est protégée par une phrase de passe, qui doit être retirée avant qu'elle puisse passer sur une carte."
 
-#: ../src/totoken.c:395
+#: ../src/totoken.c:441
 msgid "Notice: Give --passphrase, or --passfrom to keep it off the process list."
 msgstr "Notice: Donnez --passphrase, ou --passfrom pour la tenir hors de la liste des processus."
 
-#: ../src/totoken.c:405
+#: ../src/totoken.c:451
 #, c-format
 msgid "Error: That passphrase does not open '%s'."
 msgstr "Error: Cette phrase de passe n'ouvre pas « %s »."
 
-#: ../src/totoken.c:412
+#: ../src/totoken.c:458
 msgid "Notice: Resetting OpenPGP security token…"
 msgstr "Notice: Remise à zéro de la clé de sécurité OpenPGP…"
 
-#: ../src/totoken.c:415
+#: ../src/totoken.c:461
 msgid "Error: Factory reset of the OpenPGP card failed."
 msgstr "Error: Échec de la remise en état d'usine de la carte OpenPGP."
 
-#: ../src/totoken.c:419
+#: ../src/totoken.c:465
 msgid "Notice: Configuring OpenPGP security token…"
 msgstr "Notice: Configuration de la clé de sécurité OpenPGP…"
 
-#: ../src/totoken.c:430
+#: ../src/totoken.c:476
 msgid "Error: Configuring the OpenPGP card failed."
 msgstr "Error: Échec de la configuration de la carte OpenPGP."
 
-#: ../src/totoken.c:437
+#: ../src/totoken.c:485
 msgid "Error: Setting the card's key attributes failed."
 msgstr "Error: Échec de la pose des attributs de clé de la carte."
 
-#: ../src/totoken.c:441
+#: ../src/totoken.c:489
 msgid "Notice: Moving PGP secrets to security token…"
 msgstr "Notice: Déplacement des secrets PGP vers la clé de sécurité…"
 
-#: ../src/totoken.c:446
+#: ../src/totoken.c:494
 msgid "Error: Moving the secrets to the card failed."
 msgstr "Error: Échec du déplacement des secrets vers la carte."
 
-#: ../src/totoken.c:454
+#: ../src/totoken.c:502
 msgid "Error: Cannot draw new codes — the card is left on its factory PIN 123456 and Admin 12345678. Change them now."
 msgstr "Error: Impossible de tirer de nouveaux codes — la carte reste sur son PIN d'usine 123456 et son Admin 12345678. Changez-les maintenant."
 
-#: ../src/totoken.c:461
+#: ../src/totoken.c:509
 msgid "Error: Cannot make a temporary file for the new codes."
 msgstr "Error: Impossible de créer un fichier temporaire pour les nouveaux codes."
 
-#: ../src/totoken.c:473
+#: ../src/totoken.c:521
 #, c-format
 msgid "Error: Cannot write the new %s code out."
 msgstr "Error: Impossible d'écrire le nouveau code %s."
 
-#: ../src/totoken.c:498
+#: ../src/totoken.c:546
 #, c-format
 msgid "Error: Changing the %s code failed (%d). The card is left on its factory code — change it now."
 msgstr "Error: Échec du changement du code %s (%d). La carte reste sur son code d'usine — changez-le maintenant."
 
-#: ../src/totoken.c:510
+#: ../src/totoken.c:558
 msgid "Warning: Please publish this certificate on the Internet (a keyserver will do)."
 msgstr "Warning: Publiez ce certificat sur Internet (un serveur de clés fera l'affaire)."
 
-#: ../src/totoken.c:514
+#: ../src/totoken.c:562
 #, c-format
 msgid "Notice: Write these down. Nothing else knows them. They can be changed with '%s token_code --replace'."
 msgstr "Notice: Notez-les. Rien d'autre ne les connaît. Ils se changent avec « %s token_code --replace »."
@@ -3896,7 +4052,7 @@ msgstr "Notice: Notez-les. Rien d'autre ne les connaît. Ils se changent avec «
 msgid "Warning: Several preferred keyservers across uids — kept '%s'."
 msgstr "Warning: Plusieurs serveurs de clés préférés selon les uids — « %s » retenu."
 
-#: ../src/tovcard.c:324
+#: ../src/tovcard.c:395
 #, c-format
 msgid ""
 "Usage: %s cert_tovcard [OPTIONS]... [NAME|EMAIL|KEYID|U4|U5]\n"
@@ -3923,18 +4079,23 @@ msgstr ""
 "  -h, --help                  Afficher cette aide et quitter\n"
 "  -V, --version               Afficher la version et quitter\n"
 
-#: ../src/tovcard.c:391
+#: ../src/tovcard.c:462
 #, c-format
 msgid "Error: Cannot write '%s'."
 msgstr "Error: Impossible d'écrire « %s »."
 
-#: ../src/tovcard.c:445
+#: ../src/tovcard.c:517
 msgid "Error: This certificate carries no name."
 msgstr "Error: Ce certificat ne porte aucun nom."
 
-#: ../src/tovcard.c:446
+#: ../src/tovcard.c:518
 msgid "Notice: A vCard needs FN; there is no card to write."
 msgstr "Notice: Une vCard exige FN ; il n'y a pas de carte à écrire."
+
+#: ../src/tovcard.c:536
+#, c-format
+msgid "Warning: This certificate names %u different identifiers; the card carries none."
+msgstr "Warning: Ce certificat nomme %u identifiants différents ; la carte n'en porte aucun."
 
 #: ../src/trustdb.c:40
 #, c-format
@@ -4164,82 +4325,82 @@ msgstr "Error: L'un de local, export ou import est nécessaire."
 msgid "Error: '%s' is not one of local, export or import."
 msgstr "Error: « %s » n'est ni local, ni export, ni import."
 
-#: ../src/uidedit.c:95
+#: ../src/uidedit.c:107
 msgid "Error: Revoking a User ID leaves it on the certificate, marked"
 msgstr "Error: Révoquer un uid le laisse sur le certificat, marqué"
 
-#: ../src/uidedit.c:96
+#: ../src/uidedit.c:108
 msgid "revoked; whoever holds it keeps it until they refresh."
 msgstr "révoqué ; ceux qui l'ont le gardent jusqu'à leur prochain rafraîchissement."
 
-#: ../src/uidedit.c:97
+#: ../src/uidedit.c:109
 msgid "Adding the identical value later signs it anew and it stands"
 msgstr "Rajouter plus tard la valeur à l'identique le re-signe et il tient de"
 
-#: ../src/uidedit.c:98
+#: ../src/uidedit.c:110
 msgid "again. Pass --yes if that is what you want:"
 msgstr "nouveau. Passez --yes si c'est ce que vous voulez :"
 
-#: ../src/uidedit.c:99
+#: ../src/uidedit.c:111
 #, c-format
 msgid "  %s"
 msgstr "  %s"
 
-#: ../src/uidedit.c:102
+#: ../src/uidedit.c:114
 #, c-format
 msgid "Notice: Revoking %s inside certificate %s…"
 msgstr "Notice: Révocation de %s dans le certificat %s…"
 
-#: ../src/uidedit.c:105
+#: ../src/uidedit.c:117
 #, c-format
 msgid "Error: gpg would not revoke %s."
 msgstr "Error: gpg a refusé de révoquer %s."
 
-#: ../src/uidedit.c:128
+#: ../src/uidedit.c:140
 #, c-format
 msgid "Error: Certificate %s carries no '%s' to sign again."
 msgstr "Error: Le certificat %s ne porte aucun '%s' à re-signer."
 
-#: ../src/uidedit.c:131
+#: ../src/uidedit.c:143
 #, c-format
 msgid "Notice: '%s' was revoked earlier; signing it again…"
 msgstr "Notice: '%s' avait été révoqué ; il est re-signé…"
 
-#: ../src/uidedit.c:136
+#: ../src/uidedit.c:148
 #, c-format
 msgid "Error: gpg would not drop the revoked '%s' — right PIN?"
 msgstr "Error: gpg n'a pas voulu retirer le '%s' révoqué — bon PIN ?"
 
-#: ../src/uidedit.c:178
+#: ../src/uidedit.c:190
 #, c-format
 msgid "Warning: No address left on certificate %s to carry the primary User ID flag."
 msgstr "Warning: Plus aucune adresse sur le certificat %s pour porter le drapeau d'User ID principal."
 
-#: ../src/uidedit.c:182
+#: ../src/uidedit.c:194
 #, c-format
 msgid "Notice: Main identity is no longer an address: moving the primary User ID flag to %s."
 msgstr "Notice: L'identité principale n'est plus une adresse : le drapeau d'User ID principal passe sur %s."
 
-#: ../src/uidedit.c:186
+#: ../src/uidedit.c:198
 msgid "Error: gpg would not move the primary User ID flag."
 msgstr "Error: gpg a refusé de déplacer le drapeau d'User ID principal."
 
-#: ../src/uidedit.c:236
+#: ../src/uidedit.c:248
 #, c-format
 msgid "Notice: Minting the identity uid %s…"
 msgstr "Notice: Frappe de l'uid d'identité %s…"
 
-#: ../src/uidedit.c:239
+#: ../src/uidedit.c:251
 #, c-format
 msgid "Error: gpg would not add %s."
 msgstr "Error: gpg a refusé d'ajouter %s."
 
-#: ../src/uidedit.c:258
+#: ../src/uidedit.c:270
 #, c-format
 msgid "Warning: gpg would not add %s."
 msgstr "Warning: gpg a refusé d'ajouter %s."
 
-#: ../src/uidedit.c:277
+#: ../src/uidedit.c:289
 msgid "Warning: The reshaped certificate could not be published."
 msgstr "Warning: Le certificat remanié n'a pas pu être publié."
 
@@ -4325,9 +4486,6 @@ msgstr "Warning: Le certificat remanié n'a pas pu être publié."
 
 #~ msgid "reading a certificate"
 #~ msgstr "lecture d'un certificat"
-
-#~ msgid "listing the keyring"
-#~ msgstr "listage du trousseau"
 
 #, c-format
 #~ msgid ""

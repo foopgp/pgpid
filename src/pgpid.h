@@ -248,9 +248,17 @@ const char *pgpid_validity_word(char v);
 /* The reverse: a word to a validity letter, or -1 when it is not one of ours. */
 int pgpid_validity_from_word(const char *word);
 
-/* The entity identifier a uid carries, u4… or u5…, or NULL.
- * Caller frees. Both shapes are recognised — see eid.c. */
+/* The entity identifier of a UID:urn:eid: uid, u4… or u5…, or NULL: an eid
+ * anywhere else is none. Caller frees. */
 char *pgpid_eid_of_uid(const char *uid);
+
+/* An eid as a person types it: u4…, the former u4=…, udid4=…, bare, or the
+ * whole UID:urn:eid: uid. Written glued into OUT. */
+bool pgpid_eid_of_input(const char *a, char *out, size_t max);
+
+/* The eid of the former shape, "(u4=…)" in a uid with an address, or NULL:
+ * for the migration to the uid above only. Caller frees. */
+char *pgpid_eid_of_legacy_uid(const char *uid);
 
 /* The identifier a certificate carries, and how many distinct ones it claims.
  * `standing_only` ignores revoked uids: what it asserts today, not ever.
@@ -294,6 +302,10 @@ long pgpid_revocation_time(const char *fpr, const char *pattern);
  * name the ones that refuse. An empty list sends nothing and says so by
  * returning PGPID_OK: asking for nowhere is not a failure. */
 int pgpid_send_to_keyservers(const char *fpr, const char *list);
+
+/* True for the option that names the keyservers: -K, --keyservers, and
+ * --keyserver as GnuPG spells it. */
+bool pgpid_is_keyservers_option(const char *arg);
 
 /* MD5 and base64url — what an entity identifier is made of. Written here
  * rather than linked: see md5.c for why, and why that is not the usual
@@ -353,6 +365,17 @@ bool pgpid_signature_read(const struct pgpid_packet *pkt, unsigned *type,
 bool pgpid_signature_subpacket(const struct pgpid_packet *pkt, unsigned want,
                                const unsigned char **data, size_t *len);
 
+/* Version 7 of the secret sheets (seed.c, draft-foopgp-secret-sheets-01):
+ * the seed record of a cleaned Transferable Secret Key, and the key back
+ * from one -- spliced into its certificate when one is found (the keyring,
+ * the keyserver the record names, a Web Key Directory, KEYSERVERS), rebuilt
+ * otherwise. WHERE says which. restore answers 2 when the key is protected
+ * and PASSPHRASE does not open it. */
+int pgpid_seed_write(const char *tsk_path, const char *out_path, const char *keyserver);
+int pgpid_seed_restore(const char *record_path, const char *tsk_path, const char *passphrase,
+                       const char *keyservers, bool offline, char *where, size_t wmax);
+bool pgpid_seed_needs_passphrase(const char *record_path);
+
 /* The surname and given names, matched out of a string already reduced to
  * the format's alphabet: the first run that satisfies
  * `[A-Z]{1,32}<<[A-Z]{1,32}<[A-Z]{0,32}<`. False when there is none. */
@@ -399,10 +422,13 @@ int pgpid_capture_engine(const char *const *argv, char *out, size_t max);
 bool pgpid_shred_path(const char *path);
 
 int pgpid_capture_card_status(char *out, size_t max);
+const char *pgpid_fpr_arg(const char *typed);
 
 /* Send one ISO 7816 command to the card and keep its status word — for what
  * a listing has no opinion about and gpg will only ask questions about. */
 bool pgpid_card_apdu(const char *apdu, char *sw, size_t max);
+int pgpid_card_pubkey_algos(char *out, size_t max);
+bool pgpid_word_in(const char *list, const char *word);
 
 /* What that status word means: 0 when the card agreed, 192 to 194 when a
  * code has that many attempts left, else the class of the problem. */
@@ -464,6 +490,10 @@ bool pgpid_uid_has_address(const char *uid);
 
 /* The address inside such a uid, pointing into it, or NULL. */
 const char *pgpid_uid_address(const char *uid, size_t *len);
+
+/* The uid an address is written as, at birth as when added:
+ * `local <local@domain>`. */
+void pgpid_email_uid(char *out, size_t max, const char *email);
 
 /* Revoke one uid. Irreversible: PGP keeps it on the certificate forever
  * and gpg then refuses an identical one, which is what the confirmation is
