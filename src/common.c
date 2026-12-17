@@ -271,6 +271,12 @@ bool pgpid_is_fingerprint(const char *s)
     return true;
 }
 
+bool pgpid_is_keyservers_option(const char *arg)
+{
+    return !strcmp(arg, "-K") || !strcmp(arg, "--keyservers")
+        || !strcmp(arg, "--keyserver");
+}
+
 /* Hand a certificate to each server named, and say which ones refused.
  * An empty list is a deliberate "nowhere" and not a failure. */
 int pgpid_send_to_keyservers(const char *fpr, const char *list)
@@ -997,4 +1003,14 @@ size_t pgpid_list_uids(const char *user, bool secret,
 int pgpid_run_engine_input(const char *const *argv, const char *text)
 {
     return pgpid_run_engine_io(argv, text, NULL);
+}
+
+/**
+ * A fingerprint as somebody typed it, without the "0x" gpg writes before it
+ * and people copy from its output. Compared as it stands, "0x..." matched no
+ * key, and an action said there was no secret for a key it held.
+ */
+const char *pgpid_fpr_arg(const char *typed)
+{
+    return typed && !strncasecmp(typed, "0x", 2) ? typed + 2 : typed;
 }

@@ -282,15 +282,17 @@ int pgpid_action_gen_key(int argc, char **argv)
     char until[16];
     strftime(until, sizeof until, "%Y-%m-%d", &tm);
 
-    /* One self-certified identity uid, and nothing else yet. */
+    /* One self-certified identity uid, and nothing else yet. On NIST P-384,
+     * where keys moved in December 2026: secret_totoken checks that the card
+     * takes it, and keys on Ed25519 made before are moved as they were. */
     char params[2048];
     snprintf(params, sizeof params,
              "%%echo Generating PGP key for %s\n"
-             "Key-Type: eddsa\n"
-             "Key-Curve: Ed25519\n"
+             "Key-Type: ecdsa\n"
+             "Key-Curve: nistp384\n"
              "Key-Usage: cert sign\n"
              "Subkey-Type: ecdh\n"
-             "Subkey-Curve: Curve25519\n"
+             "Subkey-Curve: nistp384\n"
              "Subkey-Usage: encrypt\n"
              "Name-Real: UID:urn:eid:%s\n"
              "Expire-Date: %s\n"
@@ -339,7 +341,7 @@ int pgpid_action_gen_key(int argc, char **argv)
      * straight to gpg rather than through an agent that would ask for it. */
     char fn[600], addr[900], years[16];
     snprintf(fn, sizeof fn, "FN:%.511s", name);
-    snprintf(addr, sizeof addr, "%.511s <%.319s>", name, email);
+    pgpid_email_uid(addr, sizeof addr, email);
     snprintf(years, sizeof years, "%dy", expire);
 
     const char *quick[] = { "--batch", "--pinentry-mode", "loopback",
@@ -378,7 +380,7 @@ int pgpid_action_gen_key(int argc, char **argv)
     if (pgpid_run_engine(quick))
         pgpid_error(_("Warning: Can't set the primary uid to %s."), addr);
 
-    QUICK("--quick-add-key", fpr, "ed25519", "auth", years);
+    QUICK("--quick-add-key", fpr, "nistp384/ecdsa", "auth", years);
     if (pgpid_run_engine(quick)) {
         pgpid_error(_("Error: gpg would not add the authentication key."));
         return PGPID_FAIL;

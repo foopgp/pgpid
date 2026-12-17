@@ -198,3 +198,63 @@ void pgpid_to_hex(const char *in, char *out, size_t max)
     }
     out[n] = '\0';
 }
+
+/**
+ * The public key algorithms the card says it accepts, as gpg names them
+ * ("rsa2048", "nistp384", "ed25519", "cv25519"...), each once, in the order
+ * the card lists them, space separated, into OUT. A name accepted by one slot
+ * only is listed all the same: the slot it goes to is for whoever uses it.
+ *
+ * Read from scdaemon's KEY-ATTR-INFO, which is the card's DO FA (OpenPGP
+ * card 3.4, section 4.4.3.11). Answers how many names it found, or -1 when
+ * the card says nothing of the kind -- one older than 3.4 -- which is not
+ * the same as a card that accepts none.
+ */
+int pgpid_card_pubkey_algos(char *out, size_t max)
+{
+    const char *argv[8];
+    size_t at = 0;
+    argv[at++] = "gpg-connect-agent";
+    if (pgpid_homedir) {
+        argv[at++] = "--homedir";
+        argv[at++] = pgpid_homedir;
+    }
+    argv[at++] = "SCD SERIALNO";
+    argv[at++] = "SCD GETATTR KEY-ATTR-INFO";
+    argv[at++] = "/bye";
+    argv[at] = NULL;
+
+    *out = '\0';
+    char answer[8192];
+    if (pgpid_capture(argv, answer, sizeof answer) < 0)
+        return -1;
+
+    bool announced = false;
+    int found = 0;
+    for (char *line = answer, *save; (line = strtok_r(line, "\n", &save)); line = NULL) {
+        unsigned slot;
+        char name[64];
+        if (sscanf(line, "S KEY-ATTR-INFO OPENPGP.%u %63s", &slot, name) != 2
+            || slot < 1 || slot > 3)
+            continue;
+        announced = true;
+        if (pgpid_word_in(out, name))
+            continue;
+        size_t n = strlen(out);
+        if (n + strlen(name) + 2 > max)
+            break;
+        snprintf(out + n, max - n, "%s%s", n ? " " : "", name);
+        found++;
+    }
+    return announced ? found : -1;
+}
+
+/** Whether WORD is one of the space separated words of LIST. */
+bool pgpid_word_in(const char *list, const char *word)
+{
+    size_t len = strlen(word);
+    for (const char *p = list; (p = strstr(p, word)); p += len)
+        if ((p == list || p[-1] == ' ') && (p[len] == ' ' || !p[len]))
+            return true;
+    return false;
+}

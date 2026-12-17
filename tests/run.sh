@@ -301,30 +301,27 @@ is "named by what its signature carries" \
 is "and nothing is invented about them" \
    "$(awk '$1 ~ /^[0-9A-F]{16}$/ && $2 == "-" && $3 == "-"' <<<"$out" | wc --lines)" "1"
 
-# The search that goes to a keyserver. No network in the suite, so what is
-# checked is the term it would send: an identifier is searched by its body,
-# which is the one string `u4=sRyU…` and `u4sRyU…` have in common. Forty-two
-# certificates in one ordinary keyring carried only the legacy spelling on the
-# day this was written, and searching either spelling whole finds only its own
-# generation.
+# An identifier is searched in its UID:urn:eid: uid, however it is typed:
+# glued, behind the former separator, or bare.
 LEGACY="u5=${EID#u5}"
 is "an identifier is found written glued" \
    "$("$BIN" --batch cert_get -f -F "$EID" 2>/dev/null)" "$FPR"
 is "and written the way it used to be" \
    "$("$BIN" --batch cert_get -f -F "$LEGACY" 2>/dev/null)" "$FPR"
-is "and by its body alone, which both spellings share" \
+is "and bare" \
    "$("$BIN" --batch cert_get -f -F "${EID#u5}" 2>/dev/null)" "$FPR"
-# A body that opens with '-' is not hypothetical: domvauthier@gmail.com carries
-# u4=-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76, and JJB asked for it by name. The
+# A body that opens with '-' is not hypothetical: eids in the wild do. The
 # pattern reaches gpg after '--', so the dash is a character and not an option.
+DEID="u4-TESTONLYtestonlyTESTOe_42.17-002.76"
 gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
-    --quick-generate-key 'dash (u4=-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76) <dash@example.invalid>' \
-    ed25519 cert never 2>/dev/null
+    --quick-generate-key 'dash <dash@example.invalid>' ed25519 cert never 2>/dev/null
 DFPR=$(gpg --with-colons --list-keys dash@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
-is "a legacy certificate answers to the modern spelling" \
-   "$("$BIN" --batch cert_get -f -F -- 'u4-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76' 2>/dev/null)" "$DFPR"
-is "and to the one written on it" \
-   "$("$BIN" --batch cert_get -f -F -- 'u4=-zTIlaHT2SgpDmfMe5HAnAe_42.17-002.76' 2>/dev/null)" "$DFPR"
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-add-uid "$DFPR" "UID:urn:eid:$DEID" 2>/dev/null
+is "a body opening with '-' is found" \
+   "$("$BIN" --batch cert_get -f -F -- "$DEID" 2>/dev/null)" "$DFPR"
+is "and so typed the former way" \
+   "$("$BIN" --batch cert_get -f -F -- "u4=${DEID#u4}" 2>/dev/null)" "$DFPR"
 
 # A certifier we do not hold. Printing '-' made the commonest case of all --
 # somebody vouched for this and we have never met them -- into a dead end,
@@ -599,7 +596,10 @@ gm convert -size 180x180 'xc:#3a6ea5' jpeg:"$GNUPGHOME/card.jpg" 2>/dev/null
 card=$("$BIN" cert_tovcard "$FPR")
 is "opens and closes a vCard 4.0"  "$(printf '%s' "$card" | head --lines=2 | tr -d '\r' | tr '\n' ' ')" "BEGIN:VCARD VERSION:4.0 "
 is "carries the identifier"        "$(grep --count "UID:urn:eid:$EID" <<<"$card")" "1"
-is "carries the address"           "$(grep --count 'EMAIL;PREF=1:ada@example.invalid' <<<"$card")" "1"
+# PREF=1 is the address of the uid flagged primary, and nobody else's: Ada's
+# uid was added afterwards, and OpenPGP says nothing of its rank.
+is "carries the address"           "$(grep --count '^EMAIL:ada@example.invalid' <<<"$card")" "1"
+is "the key's address in capitals" "$(tr -d '\r\n ' <<<"$card" | grep --count "search=0x$FPR")" "1"
 is "carries the key inline"        "$(grep --count '^KEY:data:application/pgp-keys;base64,' <<<"$card")" "1"
 is "and where to fetch it"         "$(grep --count '^KEY;MEDIATYPE=' <<<"$card")" "1"
 is "and the photograph"            "$(grep --count '^PHOTO:data:image/jpeg;base64,' <<<"$card")" "1"
@@ -616,7 +616,17 @@ gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
     --quick-generate-key 'Grace Hopper <grace@example.invalid>' ed25519 cert never 2>/dev/null
 GFPR=$(gpg --with-colons --list-keys grace@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
 is "derives FN from the uid name"  "$("$BIN" cert_tovcard "$GFPR" | grep --only-matching '^FN:.*' | tr -d '\r')" "FN:Grace Hopper"
-is "and still carries the address" "$("$BIN" cert_tovcard "$GFPR" | grep --count 'EMAIL;PREF=1:grace@example.invalid')" "1"
+# gpg flags no uid primary on a new key: no address is the preferred one.
+is "and still carries the address" "$("$BIN" cert_tovcard "$GFPR" | grep --count '^EMAIL:grace@example.invalid')" "1"
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-set-primary-uid "$GFPR" 'Grace Hopper <grace@example.invalid>' 2>/dev/null
+is "flagged primary, it is PREF=1" "$("$BIN" cert_tovcard "$GFPR" | grep --count 'EMAIL;PREF=1:grace@example.invalid')" "1"
+# A certificate from before the UID:urn:eid: uid carries its identifier in a
+# comment, which is no eid: the card gets no UID.
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-generate-key "Lin Old (u5=${EID#u5}) <lin@example.invalid>" ed25519 cert never 2>/dev/null
+LFPR=$(gpg --with-colons --list-keys lin@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+is "a legacy comment gives no UID" "$("$BIN" cert_tovcard "$LFPR" | tr -d '\r' | grep --count "^UID:")" "0"
 is "a bare 'Nobody' is a name"     "$("$BIN" cert_tovcard "$NFPR" | grep --only-matching '^FN:.*' | tr -d '\r')" "FN:Nobody"
 # A uid holding nothing but an address has no name to show, and a card that
 # would say who this is cannot be written.
@@ -862,13 +872,15 @@ is "and there is nothing left to choose the encoding with" \
    "$("$BIN" secret_print --printer '' --passphrase '' --encoding base45 "$FPR" >/dev/null 2>&1 ; echo $?)" "2"
 
 # A share of a shared secret is the size of the secret, so a big key does not
-# go on paper shared however many shares are made — only cut. An rsa3072
-# secret is 1913 bytes where a sheet takes 1672, which is the smallest usual
-# key that shows it. The message has to name the two ways out, since neither
-# is guessable from "it does not fit".
+# go on paper shared however many shares are made — only cut. Version 7
+# prints the secrets alone, and an rsa3072 key with an rsa3072 subkey is
+# still about 1950 bytes of them where a sheet takes 1672. The message has to
+# name the two ways out, since neither is guessable from "it does not fit".
 gpg --batch --pinentry-mode loopback --passphrase '' \
     --quick-generate-key 'Fat <fat@example.invalid>' rsa3072 cert never 2>/dev/null
 BIGFPR=$(gpg --with-colons --list-keys fat@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+gpg --batch --pinentry-mode loopback --passphrase '' \
+    --quick-add-key "$BIGFPR" rsa3072 encr never 2>/dev/null
 out=$("$BIN" secret_print --printer '' --passphrase '' \
       --workdir "$GNUPGHOME" "$BIGFPR" 2>&1)
 is "a secret too dense for a sheet is refused"  "$(grep --count 'still be read back from' <<<"$out")" "1"
@@ -898,6 +910,21 @@ is "none of them the older key's"  "$(grep --count "$OLDFPR" <<<"$out")" "0"
 is "the first is the key that carries the identity" \
    "$(gpg --homedir "$NEWHOME" --with-colons --list-keys "=UID:urn:eid:$EID" 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')" \
    "$(head -1 <<<"$out")"
+# The name goes into FN, and in front of the address is its local part: the
+# address uid is then written the same way here as by cert_email --add.
+uids=$(gpg --homedir "$NEWHOME" --with-colons --list-keys "=UID:urn:eid:$EID" 2>/dev/null \
+       | awk --field-separator=: '$1=="uid"{print $10}')
+# --with-colons writes the colon of FN: as \x3a.
+is "the name is the FN" \
+   "$(grep --count --fixed-strings --line-regexp 'FN\x3aNewer' <<<"$uids")" "1"
+is "the address is behind its local part" \
+   "$(grep --count '^same <same@example.invalid>$' <<<"$uids")" "1"
+# NIST P-384 since December 2026: the three keys, certify and sign, decrypt,
+# authenticate -- ECDSA, ECDH, ECDSA.
+is "the three keys are on NIST P-384" \
+   "$(gpg --homedir "$NEWHOME" --with-colons --list-keys "=UID:urn:eid:$EID" 2>/dev/null \
+      | awk --field-separator=: '$1=="pub"||$1=="sub"{print $4, $17}' | tr '\n' ' ')" \
+   "19 nistp384 18 nistp384 19 nistp384 "
 gpgconf --homedir "$NEWHOME" --kill all >/dev/null 2>&1
 rm -rf "$NEWHOME"
 
@@ -917,8 +944,8 @@ if command -v qrencode >/dev/null 2>&1 && command -v zbarimg >/dev/null 2>&1 \
         pages=("$sheets"/SECRET-page-*.pdf)
         is "$threshold of 5: three pages" "${#pages[@]}" "3"
         heads=$(zbarimg --quiet --raw -Sdisable -Sqrcode.enable "${pages[0]}" | cut --characters=1-6 | sort)
-        is "  two codes on the first, both version 6" \
-           "$(grep --count '^~6' <<<"$heads")" "2"
+        is "  two codes on the first, both version 7" \
+           "$(grep --count '^~7' <<<"$heads")" "2"
         is "  numbered 0 and 1, the threshold less one before" \
            "$(cut --characters=3-4 <<<"$heads" | tr '\n' ' ')" "$((threshold - 1))0 $((threshold - 1))1 "
         if [[ $threshold == 5 ]] ; then
@@ -929,8 +956,12 @@ if command -v qrencode >/dev/null 2>&1 && command -v zbarimg >/dev/null 2>&1 \
                "$(cut --characters=5-6 <<<"$heads" | grep --count --extended-regexp '^[0-9A-F]{2}$')" "2"
             pages=("${pages[0]}" "${pages[2]}")
         fi
-        is "  and reads back to the same key" \
-           "$("$BIN" --homedir "$into" --batch secret_scan --workdir "$rebuilt" "${pages[@]}" 2>/dev/null)" "$FPR"
+        is "  and reads back to the same key, rebuilt from the sheets alone" \
+           "$("$BIN" --homedir "$into" --batch secret_scan --offline --workdir "$rebuilt" "${pages[@]}" 2>/dev/null)" "$FPR"
+        sigs=$(gpg --homedir "$into" --check-sigs "$FPR" 2>&1)
+        is "  each uid and subkey signed anew, and well" \
+           "$(grep --count --extended-regexp '^sig!' <<<"$sigs") $(grep --count --extended-regexp '^sig[-%?]' <<<"$sigs")" \
+           "$(grep --count --extended-regexp '^(uid|sub) ' <<<"$sigs") 0"
         gpgconf --homedir "$into" --kill all >/dev/null 2>&1
         rm -rf "$sheets" "$rebuilt" "$into"
     done
@@ -946,11 +977,56 @@ if command -v qrencode >/dev/null 2>&1 && command -v zbarimg >/dev/null 2>&1 \
     pages=("$sheets"/SECRET-page-*.pdf)
     is "  on eight pages"                  "${#pages[@]}" "8"
     is "  the last numbered F, twelve needed" \
-       "$(zbarimg --quiet --raw -Sdisable -Sqrcode.enable "${pages[7]}" | cut --characters=1-4 | sort | tail -1)" "~6BF"
+       "$(zbarimg --quiet --raw -Sdisable -Sqrcode.enable "${pages[7]}" | cut --characters=1-4 | sort | tail -1)" "~7BF"
     is "  and any six pages bring the key back" \
-       "$("$BIN" --homedir "$into" --batch secret_scan --workdir "$rebuilt" "${pages[@]:2:6}" 2>/dev/null)" "$FPR"
+       "$("$BIN" --homedir "$into" --batch secret_scan --offline --workdir "$rebuilt" "${pages[@]:2:6}" 2>/dev/null)" "$FPR"
     gpgconf --homedir "$into" --kill all >/dev/null 2>&1
     rm -rf "$sheets" "$rebuilt" "$into"
+
+    # Version 7 with the certificate at hand: the secrets are slotted back
+    # into it, and nothing is signed anew.
+    sheets=$(mktemp -d) ; rebuilt=$(mktemp -d) ; into=$(mktemp -d)
+    chmod 700 "$sheets" "$rebuilt" "$into"
+    "$BIN" --batch secret_print --printer '' --passphrase '' --workdir "$sheets" "$FPR" >/dev/null 2>&1
+    pages=("$sheets"/SECRET-page-*.pdf)
+    gpg --export "$FPR" | gpg --homedir "$into" --batch --import >/dev/null 2>&1
+    out=$("$BIN" --homedir "$into" --batch secret_scan --offline --workdir "$rebuilt" "${pages[0]}" "${pages[2]}" 2>&1)
+    is "version 7 takes the certificate the keyring holds" \
+       "$(grep --count 'Certificate from the keyring' <<<"$out")" "1"
+    is "  and its signatures are the ones it had" \
+       "$(gpg --homedir "$into" --with-colons --check-sigs "$FPR" 2>/dev/null | awk --field-separator=: '$1=="sig"{print $6}' | sort | tr '\n' ' ')" \
+       "$(gpg --with-colons --check-sigs "$FPR" 2>/dev/null | awk --field-separator=: '$1=="sig"{print $6}' | sort | tr '\n' ' ')"
+    gpgconf --homedir "$into" --kill all >/dev/null 2>&1
+    rm -rf "$sheets" "$rebuilt" "$into"
+
+    # Version 7, a protected key, no certificate anywhere, and a working
+    # directory: nothing is asked. 41 and the record kept; then, with no
+    # images, a wrong passphrase is 40 and the right one goes on.
+    keyhome=$(mktemp -d) ; sheets=$(mktemp -d) ; rebuilt=$(mktemp -d) ; into=$(mktemp -d)
+    chmod 700 "$keyhome" "$sheets" "$rebuilt" "$into"
+    PFPR=$("$BIN" --homedir "$keyhome" --batch gen_key --passphrase 'made up' --eid "$EID" \
+           protected@example.invalid 2>/dev/null | head -1)
+    "$BIN" --homedir "$keyhome" --batch secret_print --printer '' --passphrase 'made up' \
+        --workdir "$sheets" "$PFPR" >/dev/null 2>&1
+    pages=("$sheets"/SECRET-page-*.pdf)
+    "$BIN" --homedir "$into" secret_scan --offline --workdir "$rebuilt" "${pages[0]}" "${pages[2]}" \
+        >/dev/null 2>&1 </dev/null
+    is "a protected key to rebuild, with a workdir: 41, nothing asked" "$?" "41"
+    is "  what was put together is kept"   "$([[ -f "$rebuilt/SECRET.rec" ]] && echo kept)" "kept"
+    "$BIN" --homedir "$into" secret_scan --offline --workdir "$rebuilt" --passphrase 'wrong' \
+        >/dev/null 2>&1 </dev/null
+    is "  no images and a wrong passphrase: 40" "$?" "40"
+    is "  and it is kept still"            "$([[ -f "$rebuilt/SECRET.rec" ]] && echo kept)" "kept"
+    printf 'made up\n' > "$rebuilt/passphrase"
+    is "  the right one goes on from there" \
+       "$("$BIN" --homedir "$into" secret_scan --offline --workdir "$rebuilt" \
+          --passfrom "$rebuilt/passphrase" 2>/dev/null </dev/null)" "$PFPR"
+    is "  and the record is gone"          "$([[ -e "$rebuilt/SECRET.rec" ]] || echo gone)" "gone"
+    is "  no images and nothing kept is still a usage error" \
+       "$("$BIN" --homedir "$into" secret_scan --workdir "$sheets" >/dev/null 2>&1 ; echo $?)" "2"
+    gpgconf --homedir "$keyhome" --kill all >/dev/null 2>&1
+    gpgconf --homedir "$into" --kill all >/dev/null 2>&1
+    rm -rf "$keyhome" "$sheets" "$rebuilt" "$into"
 
     # What only a damaged or mixed pile shows. A head that starts like ours
     # and then is not; a version 6 pile with a cut piece among shares; and a
@@ -1023,21 +1099,28 @@ is "and it is gone"               "$("$BIN" cert_list "$FPR" 2>/dev/null | wc --
 "$BIN" cert_del "$FPR" >/dev/null 2>&1
 is "says 141 for one it has not"  "$?" "141"
 
-printf '\ncertify — the two eid spellings\n'
-# An eid given glued must find the certificate that still spells it with the
-# deprecated separator: a uid is matched by substring, so one spelling never
-# finds the other, and the certifier was told the person had no certificate.
-# Asserted on the identification alone — what follows would write a signature.
-# Both keys are its own: certifying writes, and writing on a certificate the
-# other checks rely on would make them depend on the order they run in.
-gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
-    --quick-generate-key "old (${EID:0:2}=${EID:2}) <old@example.invalid>" ed25519 cert never 2>/dev/null
-OFPR=$(gpg --with-colons --list-keys old@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+printf '\ncertify — the eid in its uid, and nowhere else\n'
+# The eid is read in a UID:urn:eid: uid only: one in the comment of a uid with
+# an address, the former shape, is no eid, and its certificate does not carry
+# it. Asserted on the identification alone — what follows would write a
+# signature. The keys are its own: certifying writes, and writing on a
+# certificate the other checks rely on would make them depend on the order
+# they run in.
 gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
     --quick-generate-key 'certifier <certifier@example.invalid>' ed25519 cert never 2>/dev/null
 CFPR=$(gpg --with-colons --list-keys certifier@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-generate-key "old (${EID:0:2}=${EID:2}) <old@example.invalid>" ed25519 cert never 2>/dev/null
+OFPR=$(gpg --with-colons --list-keys old@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
 "$BIN" certify --keyservers '' --use-privkey "$CFPR" "$OFPR" "$EID" >/dev/null 2>&1
-is "finds an eid spelled the deprecated way"  "$?" "0"
+is "an eid in a comment is no eid"  "$?" "141"
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-generate-key 'new <new@example.invalid>' ed25519 cert never 2>/dev/null
+WFPR=$(gpg --with-colons --list-keys new@example.invalid 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+gpg --batch --quiet --passphrase '' --pinentry-mode loopback \
+    --quick-add-uid "$WFPR" "UID:urn:eid:$EID" 2>/dev/null
+"$BIN" certify --keyservers '' --use-privkey "$CFPR" "$WFPR" "$EID" >/dev/null 2>&1
+is "finds the eid in its uid"  "$?" "0"
 # The refusals still stand. Somebody here carries this identifier, so a
 # fingerprint that is not among them is 143 — "that certificate does not carry
 # that identifier" — and not 141, which says nobody carries it at all.
@@ -1155,18 +1238,18 @@ is "asked and given agree"                        "$BYASK" "$BYOPT"
 is "and says so rather than failing mutely" \
    "$("$BIN" --batch certify --keyservers '' --use-privkey "$CFPR" 2>&1 | grep --count -- '--batch')" "1"
 
-printf '\nscan — versions 4 and 5, and no passphrase\n'
-# The extra passphrase belonged to versions 1 to 3, where it also protected
-# the key it rebuilt. Those are not read here, so scan has no passphrase to
-# take: a key that arrives protected stays protected until totoken strips it.
-"$BIN" --batch secret_scan --passphrase whatever /dev/null >/dev/null 2>&1
-is "no --passphrase to give"      "$?" "2"
-"$BIN" --batch secret_scan --passfrom /dev/null /dev/null >/dev/null 2>&1
-is "no --passfrom either"         "$?" "2"
+printf '\nscan — versions 4 to 7, and the passphrase of version 7\n'
+# The extra passphrase of versions 1 to 3 is gone with them. The one scan
+# takes now is the key's own, for a version 7 set whose certificate has to be
+# rebuilt -- and the key it rebuilds stays protected all the same.
 is "the help says which versions" \
-   "$("$BIN" secret_scan --help | grep --count 'versions 4, 5 and 6')" "1"
+   "$("$BIN" secret_scan --help | grep --count 'versions 4 to 7')" "1"
+is "and what its passphrase is for" \
+   "$("$BIN" secret_scan --help | grep --count -- '--passphrase PASSPHRASE   Passphrase of a protected key')" "1"
 is "and where the old ones are read" \
    "$("$BIN" secret_scan --help | grep --count -- 'bl-pgpkey')" "1"
+is "announces 41 and 40, as totoken does" \
+   "$("$BIN" secret_scan --help | grep --count --extended-regexp '^- 4[01] ')" "2"
 
 printf '\ntotoken — the two passphrase answers\n'
 # The codes themselves cannot be reached without a card, and reaching them
@@ -1179,6 +1262,34 @@ is "announces 40, the passphrase is wrong" \
    "$("$BIN" secret_totoken --help | grep --count '^- 40 ')" "1"
 is "and they say which is which" \
    "$("$BIN" secret_totoken --help | grep --count -- '- 41 The key is protected and no passphrase')" "1"
+
+printf '\ncert_revoke -- with no description, and a fingerprint as gpg writes it\n'
+# With no --description, one empty line too many answered "no" to gpg's
+# confirmation, and it went round to the reason until it hung up.
+for how in "" "--description Superseded" ; do
+    REVHOME=$(mktemp -d) ; chmod 700 "$REVHOME"
+    gpg --homedir "$REVHOME" --batch --passphrase '' --pinentry-mode loopback \
+        --quick-generate-key 'Revoked <revoked@example.invalid>' ed25519 cert never 2>/dev/null
+    RFPR=$(gpg --homedir "$REVHOME" --with-colons --list-keys 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+    "$BIN" --homedir "$REVHOME" cert_revoke --yes --keyservers '' $how "0x$RFPR" >/dev/null 2>&1
+    is "revoked${how:+ ($how)}, named 0x..." "$?" "0"
+    is "  and the keyring says so" \
+       "$(gpg --homedir "$REVHOME" --with-colons --list-keys "$RFPR" 2>/dev/null | awk --field-separator=: '$1=="pub"{print $2}')" "r"
+    gpgconf --homedir "$REVHOME" --kill all >/dev/null 2>&1
+    rm -rf "$REVHOME"
+done
+
+# secret_del compared what was typed with the keyring's own spelling too.
+REVHOME=$(mktemp -d) ; chmod 700 "$REVHOME"
+gpg --homedir "$REVHOME" --batch --passphrase '' --pinentry-mode loopback \
+    --quick-generate-key 'Forgotten <forgotten@example.invalid>' ed25519 cert never 2>/dev/null
+RFPR=$(gpg --homedir "$REVHOME" --with-colons --list-keys 2>/dev/null | awk --field-separator=: '$1=="fpr"{print $10; exit}')
+"$BIN" --homedir "$REVHOME" secret_del --yes "0x$RFPR" >/dev/null 2>&1
+is "secret_del takes 0x... too" "$?" "0"
+is "  and the secret is gone" \
+   "$(gpg --homedir "$REVHOME" --with-colons --list-secret-keys 2>/dev/null | grep --count '^sec')" "0"
+gpgconf --homedir "$REVHOME" --kill all >/dev/null 2>&1
+rm -rf "$REVHOME"
 
 printf '\nbash completion\n'
 # The program completes itself: nothing beside it lists the actions, so
@@ -1284,10 +1395,10 @@ ZOE=$(gpg --with-colons --list-keys zoe@example.org 2>/dev/null \
       | awk --field-separator=: '$1=="fpr"{print $10; exit}')
 # A second address, because the last one may never be revoked.
 "$BIN" cert_email --add keep@example.org --yes --keyservers '' "$ZOE" >/dev/null 2>&1
-is "an address is added as itself, with nothing in front" \
+is "an address is added behind its local part, never a name" \
    "$(gpg --with-colons --list-keys "$ZOE" \
       | awk --field-separator=: '$1=="uid"{print $10}' \
-      | grep --count '^<keep@example.org>$')" "1"
+      | grep --count '^keep <keep@example.org>$')" "1"
 
 # The same address in its other shape, as older certificates carry it.
 gpg --batch --quiet --quick-add-uid "$ZOE" "EMAIL: <zoe@example.org>" 2>/dev/null

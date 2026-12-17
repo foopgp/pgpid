@@ -103,7 +103,23 @@ gpgconf --kill gpg-agent
 # end, so a logger holds it back and the terminal waits, in silence, for an
 # answer to a question nobody has seen. It carries the count of fragments as
 # they arrive, too, which is the only sign the scan is going anywhere.
-FPR=$("$PGPID_BIN" --homedir "$TMPDIR/gnupg" secret_scan --workdir "$TMPDIR" "${camera[@]}" "${camsize[@]}" "$@")
+scan=("$PGPID_BIN" --homedir "$TMPDIR/gnupg" secret_scan --workdir "$TMPDIR")
+rc=0
+FPR=$("${scan[@]}" "${camera[@]}" "${camsize[@]}" "$@") || rc=$?
+
+# 41: a version 7 set whose protected key had to be rebuilt, and 40: the
+# passphrase given did not open it. secret_scan kept what it put together in
+# $TMPDIR and goes on from there. The passphrase is asked here, as foodjis asks
+# it in its window, and the same file then goes to secret_totoken below.
+for ((tries = 0 ; rc == 40 || rc == 41 ; tries++)) ; do
+	((tries < 3)) || bl_log crit "The passphrase did not open the keys on the sheets."
+	pass=$(bl_input --password "Passphrase of the key on the sheets")
+	printf '%s\n' "$pass" > "$TMPDIR/passphrase"
+	pass=
+	rc=0
+	FPR=$("${scan[@]}" --passfrom "$TMPDIR/passphrase") || rc=$?
+done
+((rc == 0)) || exit "$rc"
 
 while ! gpg --homedir "$TMPDIR/gnupg" --card-status > >(bl_log debug) 2> >(bl_log notice) ; do
 	sleep 1
