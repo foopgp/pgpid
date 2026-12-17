@@ -999,6 +999,35 @@ if command -v qrencode >/dev/null 2>&1 && command -v zbarimg >/dev/null 2>&1 \
     gpgconf --homedir "$into" --kill all >/dev/null 2>&1
     rm -rf "$sheets" "$rebuilt" "$into"
 
+    # Version 7, a protected key, no certificate anywhere, and a working
+    # directory: nothing is asked. 41 and the record kept; then, with no
+    # images, a wrong passphrase is 40 and the right one goes on.
+    keyhome=$(mktemp -d) ; sheets=$(mktemp -d) ; rebuilt=$(mktemp -d) ; into=$(mktemp -d)
+    chmod 700 "$keyhome" "$sheets" "$rebuilt" "$into"
+    PFPR=$("$BIN" --homedir "$keyhome" --batch gen_key --passphrase 'made up' --eid "$EID" \
+           protected@example.invalid 2>/dev/null | head -1)
+    "$BIN" --homedir "$keyhome" --batch secret_print --printer '' --passphrase 'made up' \
+        --workdir "$sheets" "$PFPR" >/dev/null 2>&1
+    pages=("$sheets"/SECRET-page-*.pdf)
+    "$BIN" --homedir "$into" secret_scan --offline --workdir "$rebuilt" "${pages[0]}" "${pages[2]}" \
+        >/dev/null 2>&1 </dev/null
+    is "a protected key to rebuild, with a workdir: 41, nothing asked" "$?" "41"
+    is "  what was put together is kept"   "$([[ -f "$rebuilt/SECRET.rec" ]] && echo kept)" "kept"
+    "$BIN" --homedir "$into" secret_scan --offline --workdir "$rebuilt" --passphrase 'wrong' \
+        >/dev/null 2>&1 </dev/null
+    is "  no images and a wrong passphrase: 40" "$?" "40"
+    is "  and it is kept still"            "$([[ -f "$rebuilt/SECRET.rec" ]] && echo kept)" "kept"
+    printf 'made up\n' > "$rebuilt/passphrase"
+    is "  the right one goes on from there" \
+       "$("$BIN" --homedir "$into" secret_scan --offline --workdir "$rebuilt" \
+          --passfrom "$rebuilt/passphrase" 2>/dev/null </dev/null)" "$PFPR"
+    is "  and the record is gone"          "$([[ -e "$rebuilt/SECRET.rec" ]] || echo gone)" "gone"
+    is "  no images and nothing kept is still a usage error" \
+       "$("$BIN" --homedir "$into" secret_scan --workdir "$sheets" >/dev/null 2>&1 ; echo $?)" "2"
+    gpgconf --homedir "$keyhome" --kill all >/dev/null 2>&1
+    gpgconf --homedir "$into" --kill all >/dev/null 2>&1
+    rm -rf "$keyhome" "$sheets" "$rebuilt" "$into"
+
     # What only a damaged or mixed pile shows. A head that starts like ours
     # and then is not; a version 6 pile with a cut piece among shares; and a
     # base45 text no encoder writes (":::" is worth 91124, past 65535).
@@ -1219,6 +1248,8 @@ is "and what its passphrase is for" \
    "$("$BIN" secret_scan --help | grep --count -- '--passphrase PASSPHRASE   Passphrase of a protected key')" "1"
 is "and where the old ones are read" \
    "$("$BIN" secret_scan --help | grep --count -- 'bl-pgpkey')" "1"
+is "announces 41 and 40, as totoken does" \
+   "$("$BIN" secret_scan --help | grep --count --extended-regexp '^- 4[01] ')" "2"
 
 printf '\ntotoken — the two passphrase answers\n'
 # The codes themselves cannot be reached without a card, and reaching them

@@ -570,10 +570,21 @@ OPTIONS:
   -h, --help                    Print this help and exit
   -V, --version                 Print the version and exit
 
+With --workdir, a version 7 set whose protected key needs rebuilding is
+not asked about: the fragments put together stay in the directory, and
+the action ends with 41. Run it again with the same --workdir, no IMAGES
+and --passfrom or --passphrase to go on from there.
+
 Without --camera, fragments missing are named rather than worked around:
 the action reads what it is given and stops. With it, it waits in front
 of the camera until it has enough, or until three codes in a row say
 nothing.
+
+Return value:
+-   0 No error
+-   2 Input/Usage error
+- 40 The passphrase given does not open the keys (version 7, --workdir)
+- 41 The keys are protected and no passphrase was given (version 7, --workdir)
 ```
 
 ## pgpid secret_totoken
