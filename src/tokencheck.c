@@ -200,6 +200,25 @@ static void clean_name(char *name, size_t max)
         memmove(name, name + lead, strlen(name + lead) + 1);
 }
 
+/** Import the card's own copy of its certificate, if it carries one. */
+static bool import_card_copy(bool quiet)
+{
+    char copy[] = "/tmp/pgpid-cardcert-XXXXXX";
+    int fd = mkstemp(copy);
+    if (fd < 0)
+        return false;
+    close(fd);
+    bool ok = pgpid_card_read_cert(copy);
+    if (ok) {
+        const char *imp[] = { "--batch", "--import", copy, NULL };
+        ok = !pgpid_run_engine(imp);
+        if (ok && !quiet)
+            pgpid_error(_("Notice: Certificate taken from the copy the card carries."));
+    }
+    unlink(copy);
+    return ok;
+}
+
 static void usage(FILE *out)
 {
     fprintf(out, _("Usage: "
@@ -382,7 +401,11 @@ int pgpid_action_token_check(int argc, char **argv)
      * subkeys, and the certification key stays off it. */
     const char *anchor = *f.v[F_SKEY] ? f.v[F_SKEY]
                        : *f.v[F_EKEY] ? f.v[F_EKEY] : f.v[F_AKEY];
-    if (*anchor) {
+    /* Then the card's own copy (DO 7F21), when nothing else has it: read
+     * whatever --no-fetch says, since it is the card and not the network. */
+    for (int pass = 0; *anchor && pass < 2 && !*f.v[F_CKEY]; pass++) {
+        if (pass && !import_card_copy(quiet))
+            break;
         const char *pat[] = { anchor };
         struct pgpid_keyring *kr = pgpid_keys_load(pat, 1, 0);
         const struct pgpid_key *key = pgpid_keys_at(kr, 0);

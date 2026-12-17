@@ -27,7 +27,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pgpid 0.0.7-35-g8512aa6\n"
 "Report-Msgid-Bugs-To: jjbrucker@foopgp.org\n"
-"POT-Creation-Date: 2026-12-17 17:07+0100\n"
+"POT-Creation-Date: 2026-12-17 22:50+0100\n"
 "PO-Revision-Date: 2026-08-22 22:58+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -154,8 +154,8 @@ msgstr "Error: «%s» очікує каталог."
 #: ../src/scan.c:573 ../src/secretdel.c:78 ../src/secretlist.c:59
 #: ../src/sigs.c:153 ../src/systemadduser.c:416 ../src/systemadmins.c:93
 #: ../src/systemconfhome.c:115 ../src/systemdeluser.c:171
-#: ../src/systemusers.c:114 ../src/token.c:129 ../src/tokencheck.c:263
-#: ../src/tokendel.c:70 ../src/tokenlist.c:80 ../src/totoken.c:222
+#: ../src/systemusers.c:114 ../src/token.c:129 ../src/tokencheck.c:282
+#: ../src/tokendel.c:70 ../src/tokenlist.c:80 ../src/totoken.c:274
 #: ../src/tovcard.c:437 ../src/trustdb.c:653 ../src/trustdb.c:793
 #: ../src/trustdb.c:1040
 #, c-format
@@ -542,7 +542,7 @@ msgid "Type yes to go on: "
 msgstr "Наберіть yes, щоб продовжити: "
 
 #: ../src/certrevoke.c:162 ../src/secretdel.c:143 ../src/tokendel.c:138
-#: ../src/totoken.c:417
+#: ../src/totoken.c:469
 msgid "Notice: Nothing done."
 msgstr "Notice: нічого не зроблено."
 
@@ -639,7 +639,7 @@ msgid "--newpassphrase or --newpassfrom. Empty strings mean none."
 msgstr "--newpassphrase чи --newpassfrom. Порожній рядок означає жодної."
 
 #: ../src/changepass.c:151 ../src/printsecret.c:787 ../src/secretdel.c:117
-#: ../src/totoken.c:264
+#: ../src/totoken.c:316
 #, c-format
 msgid "Error: No secret for '%s' here."
 msgstr "Error: Тут немає таємниці для «%s»."
@@ -723,7 +723,7 @@ msgstr "Error: «%s» очікує код."
 
 #: ../src/changetokencode.c:95 ../src/changetokencode.c:105
 #: ../src/changetokenmeta.c:191 ../src/genkey.c:159 ../src/printsecret.c:635
-#: ../src/scan.c:542 ../src/totoken.c:190 ../src/totoken.c:205
+#: ../src/scan.c:542 ../src/totoken.c:242 ../src/totoken.c:257
 #: ../src/tovcard.c:420
 #, c-format
 msgid "Error: '%s' wants a file."
@@ -837,7 +837,7 @@ msgstr ""
 "  -V, --version                Показати версію і вийти\n"
 
 #: ../src/changetokenmeta.c:126 ../src/changetokenmeta.c:257
-#: ../src/totoken.c:338
+#: ../src/totoken.c:390
 msgid "Error: No security token detected."
 msgstr "Error: Ключ безпеки не виявлено."
 
@@ -1211,7 +1211,7 @@ msgid "Error: '%s' wants an identifier."
 msgstr "Error: «%s» очікує ідентифікатор."
 
 #: ../src/genkey.c:152 ../src/printsecret.c:627 ../src/scan.c:536
-#: ../src/totoken.c:187
+#: ../src/totoken.c:239
 #, c-format
 msgid "Error: '%s' wants a passphrase."
 msgstr "Error: «%s» очікує парольну фразу."
@@ -1226,7 +1226,7 @@ msgstr "Error: «%s» очікує кількість років."
 msgid "Error: Given parameter '%s' is not a valid number."
 msgstr "Error: Вказаний параметр «%s» — не число."
 
-#: ../src/genkey.c:187 ../src/totoken.c:197
+#: ../src/genkey.c:187 ../src/totoken.c:249
 #, c-format
 msgid "Error: '%s' wants a keyserver."
 msgstr "Error: «%s» очікує сервер ключів."
@@ -2155,7 +2155,7 @@ msgstr "Error: Неіснуючий чи недоступний каталог (
 msgid "Error: '%s' wants a number."
 msgstr "Error: «%s» очікує число."
 
-#: ../src/printsecret.c:695 ../src/totoken.c:237
+#: ../src/printsecret.c:695 ../src/totoken.c:289
 msgid "Which secret key? Its number: "
 msgstr "Який таємний ключ? Його номер: "
 
@@ -3628,7 +3628,11 @@ msgstr "Error: Жоден ключ безпеки не відповів%s%s."
 msgid "Error: The card answered %u numbers, not seven."
 msgstr "Error: Картка відповіла %u числами, а не сімома."
 
-#: ../src/tokencheck.c:205
+#: ../src/tokencheck.c:216
+msgid "Notice: Certificate taken from the copy the card carries."
+msgstr "Notice: Сертифікат узято з копії, яку несе картка."
+
+#: ../src/tokencheck.c:224
 #, c-format
 msgid ""
 "Usage: %s token_check [OPTIONS]...\n"
@@ -3680,40 +3684,40 @@ msgstr ""
 "- отже 107, якщо бракує всіх потрібних даних (картка OpenPGP, ймовірно, порожня).\n"
 "- інше ненульове значення за інших помилок.\n"
 
-#: ../src/tokencheck.c:274
+#: ../src/tokencheck.c:293
 msgid "Error: No security key answered."
 msgstr "Error: Жоден ключ безпеки не відповів."
 
-#: ../src/tokencheck.c:295
+#: ../src/tokencheck.c:314
 #, c-format
 msgid "Notice: Fetching the certificate from %s…"
 msgstr "Notice: Отримання сертифіката з %s…"
 
-#: ../src/tokencheck.c:368
+#: ../src/tokencheck.c:387
 #, c-format
 msgid "Notice: The key names %u addresses; keeping the first."
 msgstr "Notice: Ключ називає %u адрес; залишено першу."
 
-#: ../src/tokencheck.c:370
+#: ../src/tokencheck.c:389
 #, c-format
 msgid "Error: The key names %u identifiers, which cannot both be its."
 msgstr "Error: Ключ називає %u ідентифікаторів, які не можуть бути всі його."
 
-#: ../src/tokencheck.c:394
+#: ../src/tokencheck.c:417
 msgid "Warning: No certification key known. Share or fetch the certificate."
 msgstr "Warning: Засвідчувальний ключ невідомий. Поділіться сертифікатом або отримайте його."
 
-#: ../src/tokencheck.c:419
+#: ../src/tokencheck.c:442
 #, c-format
 msgid "Notice: Not a PGP ID key yet, missing: '%s'."
 msgstr "Notice: Поки не ключ PGP ID, бракує: «%s»."
 
-#: ../src/tokencheck.c:428
+#: ../src/tokencheck.c:451
 #, c-format
 msgid "Info: A PGP ID key: certificate %s, identifier %s."
 msgstr "Info: Ключ PGP ID: сертифікат %s, ідентифікатор %s."
 
-#: ../src/tokencheck.c:431
+#: ../src/tokencheck.c:454
 #, c-format
 msgid "Info: A PGP ID key, identifier %s; its certificate is not here."
 msgstr "Info: Ключ PGP ID, ідентифікатор %s; його сертифіката тут немає."
@@ -3881,149 +3885,171 @@ msgstr ""
 "- %d Ключ захищений, а таємної фрази не задано\n"
 "- %d Ключ безпеки не приймає криву ключа; його залишено як був\n"
 
-#: ../src/totoken.c:194
+#: ../src/totoken.c:123
+msgid "Warning: The certificate could not be exported for a copy on the card."
+msgstr "Warning: Не вдалося експортувати сертифікат для копії на картку."
+
+#: ../src/totoken.c:125
+msgid "Notice: The card does not say how much room it has: no copy of the certificate on it."
+msgstr "Notice: Картка не повідомляє, скільки має місця: копії сертифіката на ній немає."
+
+#: ../src/totoken.c:127
+#, c-format
+msgid "Notice: No copy of the certificate on the card: %ld bytes, and it has room for %ld."
+msgstr "Notice: Копії сертифіката на картці немає: %ld байтів, а місця на ній — %ld."
+
+#: ../src/totoken.c:139
+#, c-format
+msgid "Notice: A copy of the certificate is on the card (%ld bytes)."
+msgstr "Notice: Копію сертифіката записано на картку (%ld байтів)."
+
+#: ../src/totoken.c:141
+msgid "Warning: The card refused a copy of the certificate. It works without it."
+msgstr "Warning: Картка відмовилася прийняти копію сертифіката. Вона працює й без неї."
+
+#: ../src/totoken.c:246
 #, c-format
 msgid "Error: '%s' wants a URL."
 msgstr "Error: «%s» очікує адресу URL."
 
-#: ../src/totoken.c:200
+#: ../src/totoken.c:252
 #, c-format
 msgid "Error: '%s' wants a language."
 msgstr "Error: «%s» очікує мову."
 
-#: ../src/totoken.c:212
+#: ../src/totoken.c:264
 #, c-format
 msgid "Warning: Deprecated option %s."
 msgstr "Warning: Застарілий параметр %s."
 
-#: ../src/totoken.c:231
+#: ../src/totoken.c:283
 msgid "Warning: Only 2 lower case ASCII letters can define a preferred language; leaving it out."
 msgstr "Warning: Бажану мову задають лише 2 малі літери ASCII; її пропущено."
 
-#: ../src/totoken.c:239
+#: ../src/totoken.c:291
 msgid "Error: Which secret key should move onto the card?"
 msgstr "Error: Який таємний ключ має перейти на картку?"
 
-#: ../src/totoken.c:287
+#: ../src/totoken.c:339
 #, c-format
 msgid "Error: Cannot write the certificate to %s."
 msgstr "Error: Не вдається записати сертифікат до %s."
 
-#: ../src/totoken.c:316
+#: ../src/totoken.c:368
 #, c-format
 msgid "Error: No email for PGP key '%s'."
 msgstr "Error: немає адреси для ключа PGP «%s»."
 
-#: ../src/totoken.c:348
+#: ../src/totoken.c:400
 #, c-format
 msgid "Notice: Detected OpenPGP security token: %s — holder: %s %s."
 msgstr "Notice: виявлено ключ безпеки OpenPGP: %s — власник: %s %s."
 
-#: ../src/totoken.c:351
+#: ../src/totoken.c:403
 #, c-format
 msgid "Notice: Detected OpenPGP security token: %s."
 msgstr "Notice: Виявлено ключ безпеки OpenPGP: %s."
 
-#: ../src/totoken.c:389
+#: ../src/totoken.c:441
 #, c-format
 msgid "Error: %s is not a PGP ID key on Ed25519 or NIST P-384 (%s)."
 msgstr "Error: %s — не ключ PGP ID на Ed25519 чи NIST P-384 (%s)."
 
-#: ../src/totoken.c:400
+#: ../src/totoken.c:452
 #, c-format
 msgid "Error: Card %s does not accept %s keys (it accepts: %s). Nothing was done."
 msgstr "Error: Картка %s не приймає ключі %s (вона приймає: %s). Нічого не зроблено."
 
-#: ../src/totoken.c:407
+#: ../src/totoken.c:459
 #, c-format
 msgid "Warning: Card %s is not empty: it already carries keys or a"
 msgstr "Warning: картка %s не порожня: вона вже несе ключі або"
 
-#: ../src/totoken.c:408
+#: ../src/totoken.c:460
 msgid "holder. This wipes all of it, and takes the secret parts of"
 msgstr "власника. Це стирає все і забирає таємні частини з"
 
-#: ../src/totoken.c:409
+#: ../src/totoken.c:461
 #, c-format
 msgid "%s off this machine. Neither can be undone."
 msgstr "%s з цієї машини. Ні того, ні іншого не скасувати."
 
-#: ../src/totoken.c:411
+#: ../src/totoken.c:463
 msgid "Error: --batch was given, so nothing is asked. Add --force."
 msgstr "Error: задано --batch, тож нічого не питається. Додайте --force."
 
-#: ../src/totoken.c:415
+#: ../src/totoken.c:467
 msgid "Type yes to wipe it: "
 msgstr "Наберіть yes, щоб стерти його: "
 
-#: ../src/totoken.c:437
+#: ../src/totoken.c:489
 msgid "Passphrase protecting the secret key: "
 msgstr "Парольна фраза, що захищає таємний ключ: "
 
-#: ../src/totoken.c:439
+#: ../src/totoken.c:491
 msgid "Error: The key is protected by a passphrase, which has to come off before it can move to a card."
 msgstr "Error: Ключ захищено парольною фразою, яку треба зняти, перш ніж він зможе перейти на картку."
 
-#: ../src/totoken.c:441
+#: ../src/totoken.c:493
 msgid "Notice: Give --passphrase, or --passfrom to keep it off the process list."
 msgstr "Notice: Вкажіть --passphrase або --passfrom, щоб вона не потрапила до списку процесів."
 
-#: ../src/totoken.c:451
+#: ../src/totoken.c:503
 #, c-format
 msgid "Error: That passphrase does not open '%s'."
 msgstr "Error: Ця парольна фраза не відкриває «%s»."
 
-#: ../src/totoken.c:458
+#: ../src/totoken.c:510
 msgid "Notice: Resetting OpenPGP security token…"
 msgstr "Notice: Скидання ключа безпеки OpenPGP…"
 
-#: ../src/totoken.c:461
+#: ../src/totoken.c:513
 msgid "Error: Factory reset of the OpenPGP card failed."
 msgstr "Error: Заводське скидання картки OpenPGP не вдалося."
 
-#: ../src/totoken.c:465
+#: ../src/totoken.c:517
 msgid "Notice: Configuring OpenPGP security token…"
 msgstr "Notice: Налаштування ключа безпеки OpenPGP…"
 
-#: ../src/totoken.c:476
+#: ../src/totoken.c:528
 msgid "Error: Configuring the OpenPGP card failed."
 msgstr "Error: Налаштування картки OpenPGP не вдалося."
 
-#: ../src/totoken.c:485
+#: ../src/totoken.c:537
 msgid "Error: Setting the card's key attributes failed."
 msgstr "Error: Призначення властивостей ключів картки не вдалося."
 
-#: ../src/totoken.c:489
+#: ../src/totoken.c:541
 msgid "Notice: Moving PGP secrets to security token…"
 msgstr "Notice: перенесення таємниць PGP на ключ безпеки…"
 
-#: ../src/totoken.c:494
+#: ../src/totoken.c:546
 msgid "Error: Moving the secrets to the card failed."
 msgstr "Error: Перенесення таємниць на картку не вдалося."
 
-#: ../src/totoken.c:502
+#: ../src/totoken.c:554
 msgid "Error: Cannot draw new codes — the card is left on its factory PIN 123456 and Admin 12345678. Change them now."
 msgstr "Error: Не вдається вибрати нові коди — картка лишається із заводським PIN 123456 та Admin 12345678. Змініть їх зараз."
 
-#: ../src/totoken.c:509
+#: ../src/totoken.c:561
 msgid "Error: Cannot make a temporary file for the new codes."
 msgstr "Error: Не вдається створити тимчасовий файл для нових кодів."
 
-#: ../src/totoken.c:521
+#: ../src/totoken.c:573
 #, c-format
 msgid "Error: Cannot write the new %s code out."
 msgstr "Error: Не вдається записати новий код %s."
 
-#: ../src/totoken.c:546
+#: ../src/totoken.c:598
 #, c-format
 msgid "Error: Changing the %s code failed (%d). The card is left on its factory code — change it now."
 msgstr "Error: Зміна коду %s не вдалася (%d). Картка лишається із заводським кодом — змініть його зараз."
 
-#: ../src/totoken.c:558
+#: ../src/totoken.c:612
 msgid "Warning: Please publish this certificate on the Internet (a keyserver will do)."
 msgstr "Warning: Оприлюдніть цей сертифікат в інтернеті (сервера ключів досить)."
 
-#: ../src/totoken.c:562
+#: ../src/totoken.c:616
 #, c-format
 msgid "Notice: Write these down. Nothing else knows them. They can be changed with '%s token_code --replace'."
 msgstr "Notice: запишіть їх. Більше їх ніхто не знає. Їх змінюють через «%s token_code --replace»."
