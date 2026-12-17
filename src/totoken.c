@@ -93,6 +93,58 @@ static bool first_line_of(const char *path, char *out, size_t max)
 }
 
 /**
+ * A copy of the certificate on the card itself (DO 7F21), for a reader with
+ * no network -- token_check's last resort, and foodjis-android's. Last, and
+ * never a failure: the card works without it. The certificate goes as the
+ * sheets carry it, without pictures or other people's signatures, which is
+ * also what fits; a card that does not say how much room it has is left
+ * alone.
+ */
+static void copy_certificate(const char *fpr, const char *admin)
+{
+    char certfile[] = "/tmp/pgpid-cert-XXXXXX", adminfile[] = "/tmp/pgpid-admin-XXXXXX";
+    int cfd = mkstemp(certfile);
+    if (cfd < 0)
+        return;
+    close(cfd);
+    const char *ex[] = { "--export-options", "export-minimal,export-clean,no-export-attributes",
+                         "--export", fpr, NULL };
+    long size = -1;
+    if (!pgpid_run_engine_io(ex, NULL, certfile)) {
+        FILE *f = fopen(certfile, "rb");
+        if (f) {
+            fseek(f, 0, SEEK_END);
+            size = ftell(f);
+            fclose(f);
+        }
+    }
+    long room = pgpid_card_cert_room();
+    if (size <= 0) {
+        pgpid_error(_("Warning: The certificate could not be exported for a copy on the card."));
+    } else if (room < 0) {
+        pgpid_error(_("Notice: The card does not say how much room it has: no copy of the certificate on it."));
+    } else if (size > room) {
+        pgpid_error(_("Notice: No copy of the certificate on the card: %ld bytes, and it has room for %ld."),
+                    size, room);
+    } else {
+        int afd = mkstemp(adminfile);
+        bool written = false;
+        if (afd >= 0) {
+            written = write(afd, admin, strlen(admin)) == (ssize_t)strlen(admin)
+                      && pgpid_card_write_cert(certfile, adminfile);
+            close(afd);
+            unlink(adminfile);
+        }
+        if (written)
+            pgpid_error(_("Notice: A copy of the certificate is on the card (%ld bytes)."), size);
+        else
+            pgpid_error(_("Warning: The card refused a copy of the certificate. It works without it."));
+    }
+    unlink(certfile);
+}
+
+
+/**
  * A code of N digits, drawn without bias.
  *
  * The obvious `random % 10` is not uniform when the range does not divide the
@@ -549,6 +601,8 @@ int pgpid_action_secret_totoken(int argc, char **argv)
         }
     }
     unlink(pinfile);
+
+    copy_certificate(fpr, admin);
 
     printf("\n");
     const char *ex[] = { "--export", "--armor", fpr, NULL };

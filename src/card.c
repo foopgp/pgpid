@@ -258,3 +258,78 @@ bool pgpid_word_in(const char *list, const char *word)
             return true;
     return false;
 }
+
+/**
+ * The run of gpg-connect-agent that every card object below goes through:
+ * SERIALNO first, so that scdaemon has the card open, then LINES, then /bye.
+ * Its answer into OUT. False when the program could not be run.
+ */
+static bool card_session(const char *const *lines, char *out, size_t max)
+{
+    const char *argv[16];
+    size_t at = 0;
+    argv[at++] = "gpg-connect-agent";
+    if (pgpid_homedir) {
+        argv[at++] = "--homedir";
+        argv[at++] = pgpid_homedir;
+    }
+    argv[at++] = "SCD SERIALNO";
+    for (size_t i = 0; lines[i] && at < 14; i++)
+        argv[at++] = lines[i];
+    argv[at++] = "/bye";
+    argv[at] = NULL;
+    *out = '\0';
+    return pgpid_capture(argv, out, max) >= 0;
+}
+
+/**
+ * How many bytes the card has for a certificate (DO 7F21), from the
+ * "Extended capabilities" scdaemon reads as EXTCAP (mcl3). -1 when it does
+ * not say, which is not the same as no room: nothing is tried then.
+ */
+long pgpid_card_cert_room(void)
+{
+    char answer[4096];
+    const char *lines[] = { "SCD GETATTR EXTCAP", NULL };
+    if (!card_session(lines, answer, sizeof answer))
+        return -1;
+    const char *at = strstr(answer, "mcl3=");
+    return at ? strtol(at + 5, NULL, 10) : -1;
+}
+
+/**
+ * Write the certificate in CERTFILE to the card's DO 7F21, the admin code
+ * being the content of ADMINFILE. The agent asks for the code by inquiry,
+ * which loopback answers from that file: no pinentry, and the code never on
+ * a command line.
+ */
+bool pgpid_card_write_cert(const char *certfile, const char *adminfile)
+{
+    char inqpass[600], inqcert[600], answer[4096];
+    snprintf(inqpass, sizeof inqpass, "/definqfile PASSPHRASE %s", adminfile);
+    snprintf(inqcert, sizeof inqcert, "/definqfile CERTDATA %s", certfile);
+    const char *lines[] = { "OPTION pinentry-mode=loopback", inqpass, inqcert,
+                            "SCD WRITECERT OPENPGP.3", NULL };
+    if (!card_session(lines, answer, sizeof answer))
+        return false;
+    return !strstr(answer, "ERR");
+}
+
+/**
+ * The card's own copy of the certificate (DO 7F21) into OUTFILE. False when
+ * there is none, or nothing could be read.
+ */
+bool pgpid_card_read_cert(const char *outfile)
+{
+    char datafile[600], answer[4096];
+    snprintf(datafile, sizeof datafile, "/datafile %s", outfile);
+    const char *lines[] = { datafile, "SCD READCERT OPENPGP.3", NULL };
+    if (!card_session(lines, answer, sizeof answer) || strstr(answer, "ERR"))
+        return false;
+    FILE *f = fopen(outfile, "rb");
+    if (!f)
+        return false;
+    bool some = fgetc(f) != EOF;
+    fclose(f);
+    return some;
+}
