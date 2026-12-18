@@ -1,3 +1,10 @@
+pgpid (0.2.1-1) unstable; urgency=medium
+
+  * secret_totoken copies the certificate to the card; token_check reads it back
+  * man/help2man.sh -v 0.2.1
+
+ -- jjbrucker <jjbrucker@foopgp.org>  Fri, 18 Dec 2026 01:09:58 +0100
+
 pgpid (0.2.0-1) unstable; urgency=medium
 
   * debian: build-depend on libgcrypt20-dev
