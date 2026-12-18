@@ -429,6 +429,9 @@ const char *pgpid_fpr_arg(const char *typed);
 bool pgpid_card_apdu(const char *apdu, char *sw, size_t max);
 int pgpid_card_pubkey_algos(char *out, size_t max);
 bool pgpid_word_in(const char *list, const char *word);
+long pgpid_card_cert_room(void);
+bool pgpid_card_write_cert(const char *certfile, const char *adminfile);
+bool pgpid_card_read_cert(const char *outfile);
 
 /* What that status word means: 0 when the card agreed, 192 to 194 when a
  * code has that many attempts left, else the class of the problem. */
